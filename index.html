@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>Fifi Rally Rush — Rota 321</title>
+  <meta name="description" content="Jogo de rally arcade da Fifi Rally Team: Lelinho e o CR7 nº 321 contra o cronômetro em Goiás e no Jalapão.">
+  <meta name="theme-color" content="#84397E">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Fifi Rally">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="preload" href="assets/fonts/PressStart2P-Regular.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <canvas id="jogo" width="1280" height="720" aria-label="Fifi Rally Rush"></canvas>
+  <div id="safe" aria-hidden="true"></div>
+  <div id="gire" role="alert">
+    <img src="assets/img/car/cr7-turn0.png" alt="CR7">
+    <p>Gire o celular</p>
+    <small>Fifi Rally Rush se joga na horizontal</small>
+  </div>
+  <div id="erro"></div>
+  <noscript>Ative o JavaScript para jogar.</noscript>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,485 @@
+{
+ "images": {
+  "img/bg/ceu-goias.png": {
+   "w": 1440,
+   "h": 480,
+   "bytes": 766229,
+   "seam_diff": 3.88,
+   "seam_fixed": false
+  },
+  "img/bg/serra-goias.png": {
+   "w": 1440,
+   "h": 480,
+   "bytes": 329785,
+   "seam_diff": 2.44,
+   "seam_fixed": false
+  },
+  "img/bg/vegetacao-goias.png": {
+   "w": 1440,
+   "h": 480,
+   "bytes": 751221,
+   "seam_diff": 20.58,
+   "seam_fixed": true
+  },
+  "img/bg/ceu-jalapao.png": {
+   "w": 1440,
+   "h": 480,
+   "bytes": 613075,
+   "seam_diff": 1.92,
+   "seam_fixed": false
+  },
+  "img/bg/serra-jalapao.png": {
+   "w": 1440,
+   "h": 480,
+   "bytes": 367864,
+   "seam_diff": 4.33,
+   "seam_fixed": false
+  },
+  "img/bg/vegetacao-jalapao.png": {
+   "w": 1440,
+   "h": 480,
+   "bytes": 754812,
+   "seam_diff": 12.01,
+   "seam_fixed": true
+  },
+  "img/obj/goias-eucalipto.png": {
+   "w": 258,
+   "h": 364,
+   "bytes": 146412,
+   "anchor": [
+    129,
+    364
+   ]
+  },
+  "img/obj/goias-ipe-amarelo.png": {
+   "w": 353,
+   "h": 350,
+   "bytes": 156829,
+   "anchor": [
+    176,
+    350
+   ]
+  },
+  "img/obj/goias-arvore-retorcida.png": {
+   "w": 360,
+   "h": 315,
+   "bytes": 138861,
+   "anchor": [
+    180,
+    315
+   ]
+  },
+  "img/obj/goias-cupinzeiro.png": {
+   "w": 261,
+   "h": 293,
+   "bytes": 82043,
+   "anchor": [
+    130,
+    293
+   ]
+  },
+  "img/obj/goias-mourao-cerca.png": {
+   "w": 180,
+   "h": 320,
+   "bytes": 60248,
+   "anchor": [
+    90,
+    320
+   ]
+  },
+  "img/obj/goias-placa-curva.png": {
+   "w": 196,
+   "h": 352,
+   "bytes": 62127,
+   "anchor": [
+    98,
+    352
+   ]
+  },
+  "img/obj/jalapao-buriti.png": {
+   "w": 226,
+   "h": 372,
+   "bytes": 123608,
+   "anchor": [
+    113,
+    372
+   ]
+  },
+  "img/obj/jalapao-capim-dourado.png": {
+   "w": 311,
+   "h": 170,
+   "bytes": 90777,
+   "anchor": [
+    155,
+    170
+   ]
+  },
+  "img/obj/jalapao-duna.png": {
+   "w": 339,
+   "h": 88,
+   "bytes": 37745,
+   "anchor": [
+    169,
+    88
+   ]
+  },
+  "img/obj/jalapao-pedra-arenito.png": {
+   "w": 336,
+   "h": 195,
+   "bytes": 106127,
+   "anchor": [
+    168,
+    195
+   ]
+  },
+  "img/obj/jalapao-mourao-madeira.png": {
+   "w": 111,
+   "h": 310,
+   "bytes": 43408,
+   "anchor": [
+    55,
+    310
+   ]
+  },
+  "img/obj/jalapao-placa-curva.png": {
+   "w": 170,
+   "h": 355,
+   "bytes": 51215,
+   "anchor": [
+    85,
+    355
+   ]
+  },
+  "img/car/cr7-turn-7.png": {
+   "w": 220,
+   "h": 166,
+   "bytes": 57602
+  },
+  "img/car/cr7-turn-6.png": {
+   "w": 220,
+   "h": 166,
+   "bytes": 51647
+  },
+  "img/car/cr7-turn-5.png": {
+   "w": 220,
+   "h": 166,
+   "bytes": 51971
+  },
+  "img/car/cr7-turn-4.png": {
+   "w": 220,
+   "h": 166,
+   "bytes": 50133
+  },
+  "img/car/cr7-turn-3.png": {
+   "w": 220,
+   "h": 166,
+   "bytes": 45503
+  },
+  "img/car/cr7-turn-2.png": {
+   "w": 220,
+   "h": 166,
+   "bytes": 43234
+  },
+  "img/car/cr7-turn-1.png": {
+   "w": 220,
+   "h": 166,
+   "bytes": 44241
+  },
+  "img/car/cr7-turn0.png": {
+   "w": 220,
+   "h": 166,
+   "bytes": 43917
+  },
+  "img/car/cr7-turn+1.png": {
+   "w": 220,
+   "h": 166,
+   "bytes": 44219
+  },
+  "img/car/cr7-turn+2.png": {
+   "w": 220,
+   "h": 166,
+   "bytes": 46096
+  },
+  "img/car/cr7-turn+3.png": {
+   "w": 220,
+   "h": 166,
+   "bytes": 48143
+  },
+  "img/car/cr7-turn+4.png": {
+   "w": 220,
+   "h": 166,
+   "bytes": 47474
+  },
+  "img/car/cr7-turn+5.png": {
+   "w": 220,
+   "h": 166,
+   "bytes": 46880
+  },
+  "img/car/cr7-turn+6.png": {
+   "w": 220,
+   "h": 166,
+   "bytes": 47550
+  },
+  "img/car/cr7-turn+7.png": {
+   "w": 220,
+   "h": 166,
+   "bytes": 51741
+  },
+  "img/car/cr7-salto.png": {
+   "w": 220,
+   "h": 166,
+   "bytes": 41969
+  },
+  "img/car/cr7-drift-esq.png": {
+   "w": 220,
+   "h": 166,
+   "bytes": 48498
+  },
+  "img/car/cr7-drift-dir.png": {
+   "w": 220,
+   "h": 166,
+   "bytes": 51532
+  },
+  "img/car/cr7-danificado.png": {
+   "w": 220,
+   "h": 166,
+   "bytes": 56653
+  },
+  "img/hud/nota-esq1.png": {
+   "w": 95,
+   "h": 88,
+   "bytes": 16752
+  },
+  "img/hud/nota-esq2.png": {
+   "w": 92,
+   "h": 88,
+   "bytes": 16636
+  },
+  "img/hud/nota-esq3.png": {
+   "w": 93,
+   "h": 88,
+   "bytes": 16306
+  },
+  "img/hud/nota-esq4.png": {
+   "w": 89,
+   "h": 88,
+   "bytes": 15518
+  },
+  "img/hud/nota-esq5.png": {
+   "w": 90,
+   "h": 88,
+   "bytes": 15827
+  },
+  "img/hud/nota-esq6.png": {
+   "w": 88,
+   "h": 88,
+   "bytes": 15311
+  },
+  "img/hud/nota-dir1.png": {
+   "w": 92,
+   "h": 88,
+   "bytes": 16453
+  },
+  "img/hud/nota-dir2.png": {
+   "w": 92,
+   "h": 88,
+   "bytes": 16669
+  },
+  "img/hud/nota-dir3.png": {
+   "w": 91,
+   "h": 88,
+   "bytes": 16461
+  },
+  "img/hud/nota-dir4.png": {
+   "w": 90,
+   "h": 88,
+   "bytes": 16145
+  },
+  "img/hud/nota-dir5.png": {
+   "w": 89,
+   "h": 88,
+   "bytes": 15912
+  },
+  "img/hud/nota-dir6.png": {
+   "w": 89,
+   "h": 88,
+   "bytes": 15639
+  },
+  "img/hud/alerta-crista.png": {
+   "w": 96,
+   "h": 88,
+   "bytes": 16874
+  },
+  "img/hud/alerta-salto.png": {
+   "w": 101,
+   "h": 88,
+   "bytes": 18521
+  },
+  "img/hud/alerta-vado.png": {
+   "w": 96,
+   "h": 88,
+   "bytes": 17716
+  },
+  "img/hud/alerta-pedras.png": {
+   "w": 95,
+   "h": 88,
+   "bytes": 18574
+  },
+  "img/hud/alerta-cuidado.png": {
+   "w": 96,
+   "h": 88,
+   "bytes": 17231
+  },
+  "img/hud/lelinho-neutro.png": {
+   "w": 128,
+   "h": 128,
+   "bytes": 39283
+  },
+  "img/hud/lelinho-sorrindo.png": {
+   "w": 128,
+   "h": 128,
+   "bytes": 40004
+  },
+  "img/hud/lelinho-cerrado.png": {
+   "w": 128,
+   "h": 128,
+   "bytes": 41004
+  },
+  "img/hud/lelinho-assustado.png": {
+   "w": 128,
+   "h": 128,
+   "bytes": 41508
+  },
+  "img/hud/lelinho-rindo.png": {
+   "w": 128,
+   "h": 128,
+   "bytes": 41216
+  },
+  "img/hud/lelinho-gritando.png": {
+   "w": 128,
+   "h": 128,
+   "bytes": 41104
+  },
+  "img/hud/lelinho-suando.png": {
+   "w": 128,
+   "h": 128,
+   "bytes": 42023
+  },
+  "img/hud/lelinho-piscadela.png": {
+   "w": 128,
+   "h": 128,
+   "bytes": 42265
+  },
+  "img/lelinho/lelinho-feliz.png": {
+   "w": 104,
+   "h": 180,
+   "bytes": 41332
+  },
+  "img/lelinho/lelinho-turbo.png": {
+   "w": 88,
+   "h": 180,
+   "bytes": 37415
+  },
+  "img/lelinho/lelinho-focado.png": {
+   "w": 100,
+   "h": 180,
+   "bytes": 39221
+  },
+  "img/lelinho/lelinho-assustado.png": {
+   "w": 105,
+   "h": 180,
+   "bytes": 40740
+  },
+  "img/lelinho/lelinho-piscada.png": {
+   "w": 102,
+   "h": 180,
+   "bytes": 41023
+  },
+  "img/lelinho/lelinho-comemorando.png": {
+   "w": 101,
+   "h": 180,
+   "bytes": 39197
+  },
+  "img/art/titulo.jpg": {
+   "w": 1280,
+   "h": 720,
+   "bytes": 244614
+  },
+  "img/art/cr7-destaque.jpg": {
+   "w": 1280,
+   "h": 720,
+   "bytes": 337891
+  },
+  "img/art/parque.jpg": {
+   "w": 1280,
+   "h": 720,
+   "bytes": 340762
+  },
+  "img/art/podio.jpg": {
+   "w": 1280,
+   "h": 720,
+   "bytes": 326968
+  },
+  "img/art/logo.png": {
+   "w": 760,
+   "h": 377,
+   "bytes": 332916
+  },
+  "icons/icon-192.png": {
+   "w": 192,
+   "h": 192,
+   "bytes": 27831
+  },
+  "icons/icon-512.png": {
+   "w": 512,
+   "h": 512,
+   "bytes": 143833
+  }
+ },
+ "music": {
+  "boxfifi.mp3": {
+   "bytes": 2554191
+  },
+  "goias.mp3": {
+   "bytes": 2554609
+  },
+  "intro.mp3": {
+   "bytes": 1677731
+  },
+  "jalapao.mp3": {
+   "bytes": 3127631
+  }
+ },
+ "car": {
+  "w": 220,
+  "h": 166,
+  "anchor": [
+   110,
+   156
+  ],
+  "body_w": 125.0,
+  "frames": [
+   "turn-7",
+   "turn-6",
+   "turn-5",
+   "turn-4",
+   "turn-3",
+   "turn-2",
+   "turn-1",
+   "turn0",
+   "turn+1",
+   "turn+2",
+   "turn+3",
+   "turn+4",
+   "turn+5",
+   "turn+6",
+   "turn+7",
+   "salto",
+   "drift-esq",
+   "drift-dir",
+   "danificado"
+  ]
+ },
+ "generated_by": "tools/build-assets.py",
+ "total_bytes": 18120246
+}
