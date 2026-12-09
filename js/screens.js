@@ -640,7 +640,7 @@ export function createScreens(app) {
         ['', '', 4],
         ['CARRO', '#E8C8F0', 6], ['Century CR7 · nº 321', '#FFF6EC', 8],
         ['', '', 4],
-        ['PATROCÍNIO', '#E8C8F0', 6], ['CashCash  ·  bcj', '#FFF6EC', 8],
+        ['DESENVOLVIDO POR', '#E8C8F0', 6], ['Adam Calaça', '#FFF6EC', 8],
         ['', '', 4],
         ['Fontes: Press Start 2P e Silkscreen (OFL)', '#C8B8C8', 5],
       ];

@@ -115,4 +115,4 @@ tools/test-playwright.mjs testes automatizados
 
 ## Créditos
 
-Fifi Rally Team · CashCash · bcj · piloto Lélio Jr. Fontes: Press Start 2P e Silkscreen (SIL Open Font License, em `assets/fonts`).
+Fifi Rally Team · piloto Lélio Jr. · desenvolvido por Adam Calaça. Fontes: Press Start 2P e Silkscreen (SIL Open Font License, em `assets/fonts`).
