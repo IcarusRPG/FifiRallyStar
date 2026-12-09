@@ -17,8 +17,8 @@
   "img/bg/vegetacao-goias.png": {
    "w": 1440,
    "h": 480,
-   "bytes": 751221,
-   "seam_diff": 20.58,
+   "bytes": 758418,
+   "seam_diff": 20.64,
    "seam_fixed": true
   },
   "img/bg/ceu-jalapao.png": {
@@ -38,14 +38,42 @@
   "img/bg/vegetacao-jalapao.png": {
    "w": 1440,
    "h": 480,
-   "bytes": 754812,
-   "seam_diff": 12.01,
+   "bytes": 752834,
+   "seam_diff": 11.71,
+   "seam_fixed": true
+  },
+  "img/bg/ceu-pantanal.png": {
+   "w": 1440,
+   "h": 480,
+   "bytes": 1102984,
+   "seam_diff": 7.19,
+   "seam_fixed": true
+  },
+  "img/bg/serra-pantanal.png": {
+   "w": 1440,
+   "h": 480,
+   "bytes": 90889,
+   "seam_diff": 2.0,
+   "seam_fixed": false
+  },
+  "img/bg/vegetacao-pantanal.png": {
+   "w": 1440,
+   "h": 480,
+   "bytes": 148988,
+   "seam_diff": 5.57,
+   "seam_fixed": false
+  },
+  "img/bg/ceu-pantanal-chuva.png": {
+   "w": 1440,
+   "h": 480,
+   "bytes": 936187,
+   "seam_diff": 9.68,
    "seam_fixed": true
   },
   "img/obj/goias-eucalipto.png": {
    "w": 258,
    "h": 364,
-   "bytes": 146412,
+   "bytes": 146821,
    "anchor": [
     129,
     364
@@ -54,43 +82,43 @@
   "img/obj/goias-ipe-amarelo.png": {
    "w": 353,
    "h": 350,
-   "bytes": 156829,
+   "bytes": 156247,
    "anchor": [
     176,
     350
    ]
   },
   "img/obj/goias-arvore-retorcida.png": {
-   "w": 360,
-   "h": 315,
-   "bytes": 138861,
+   "w": 359,
+   "h": 314,
+   "bytes": 138866,
    "anchor": [
-    180,
-    315
+    179,
+    314
    ]
   },
   "img/obj/goias-cupinzeiro.png": {
-   "w": 261,
+   "w": 247,
    "h": 293,
-   "bytes": 82043,
+   "bytes": 81116,
    "anchor": [
-    130,
+    123,
     293
    ]
   },
   "img/obj/goias-mourao-cerca.png": {
    "w": 180,
-   "h": 320,
-   "bytes": 60248,
+   "h": 319,
+   "bytes": 59732,
    "anchor": [
     90,
-    320
+    319
    ]
   },
   "img/obj/goias-placa-curva.png": {
    "w": 196,
    "h": 352,
-   "bytes": 62127,
+   "bytes": 60747,
    "anchor": [
     98,
     352
@@ -98,35 +126,35 @@
   },
   "img/obj/jalapao-buriti.png": {
    "w": 226,
-   "h": 372,
-   "bytes": 123608,
+   "h": 371,
+   "bytes": 123049,
    "anchor": [
     113,
-    372
+    371
    ]
   },
   "img/obj/jalapao-capim-dourado.png": {
    "w": 311,
-   "h": 170,
-   "bytes": 90777,
+   "h": 168,
+   "bytes": 89465,
    "anchor": [
     155,
-    170
+    168
    ]
   },
   "img/obj/jalapao-duna.png": {
-   "w": 339,
+   "w": 337,
    "h": 88,
-   "bytes": 37745,
+   "bytes": 37060,
    "anchor": [
-    169,
+    168,
     88
    ]
   },
   "img/obj/jalapao-pedra-arenito.png": {
    "w": 336,
    "h": 195,
-   "bytes": 106127,
+   "bytes": 105857,
    "anchor": [
     168,
     195
@@ -135,7 +163,7 @@
   "img/obj/jalapao-mourao-madeira.png": {
    "w": 111,
    "h": 310,
-   "bytes": 43408,
+   "bytes": 42929,
    "anchor": [
     55,
     310
@@ -143,11 +171,65 @@
   },
   "img/obj/jalapao-placa-curva.png": {
    "w": 170,
-   "h": 355,
-   "bytes": 51215,
+   "h": 354,
+   "bytes": 50882,
    "anchor": [
     85,
-    355
+    354
+   ]
+  },
+  "img/obj/pantanal-piuva.png": {
+   "w": 361,
+   "h": 343,
+   "bytes": 192424,
+   "anchor": [
+    180,
+    343
+   ]
+  },
+  "img/obj/pantanal-caranda.png": {
+   "w": 192,
+   "h": 365,
+   "bytes": 98033,
+   "anchor": [
+    96,
+    365
+   ]
+  },
+  "img/obj/pantanal-tuiuiu.png": {
+   "w": 176,
+   "h": 363,
+   "bytes": 71233,
+   "anchor": [
+    88,
+    363
+   ]
+  },
+  "img/obj/pantanal-jacare.png": {
+   "w": 485,
+   "h": 157,
+   "bytes": 141426,
+   "anchor": [
+    242,
+    157
+   ]
+  },
+  "img/obj/pantanal-porteira.png": {
+   "w": 421,
+   "h": 241,
+   "bytes": 197983,
+   "anchor": [
+    210,
+    241
+   ]
+  },
+  "img/obj/pantanal-placa-curva.png": {
+   "w": 178,
+   "h": 364,
+   "bytes": 69044,
+   "anchor": [
+    89,
+    364
    ]
   },
   "img/car/cr7-turn-7.png": {
@@ -330,6 +412,26 @@
    "h": 88,
    "bytes": 17231
   },
+  "img/hud/alerta-vau.png": {
+   "w": 96,
+   "h": 88,
+   "bytes": 15031
+  },
+  "img/hud/alerta-lama.png": {
+   "w": 96,
+   "h": 88,
+   "bytes": 7752
+  },
+  "img/hud/alerta-ponte.png": {
+   "w": 96,
+   "h": 88,
+   "bytes": 7672
+  },
+  "img/hud/alerta-areia.png": {
+   "w": 96,
+   "h": 88,
+   "bytes": 7584
+  },
   "img/hud/lelinho-neutro.png": {
    "w": 128,
    "h": 128,
@@ -481,5 +583,9 @@
   ]
  },
  "generated_by": "tools/build-assets.py",
- "total_bytes": 18120246
+ "total_bytes": 21206066,
+ "missing": [
+  "ObjetoPantanal07.png",
+  "VegetaçãoPantanal.png"
+ ]
 }

@@ -1,13 +1,14 @@
-﻿// Os 2 mapas da Versão 1. Cada traçado é uma sequência de trechos:
+// Os 2 mapas da Versão 1. Cada traçado é uma sequência de trechos:
 //   n      = comprimento em segmentos
 //   c      = nota de curva do navegador: 0 reta; -1..-6 Esquerda (1 = mais fechada); +1..+6 Direita
 //   hill   = variação de altura no trecho (unidades do mundo); ease = 'inout' | 'in' | 'out'
 //   roll   = ondulação (amplitude) que volta à altura de origem no fim do trecho
-//   s      = piso: 'terra' | 'cascalho' | 'areia' | 'asfalto'
+//   s      = piso: 'terra' | 'cascalho' | 'areia' | 'asfalto' | 'lama' | 'vau' | 'ponte'
+//   bridge = ponte de madeira (guarda-corpos colados e água dos lados) ; animals = tuiuiús e jacarés na beira
 //   deco   = objetos da beira [[nome, peso], ...] ; dens = chance por segmento e lado
 //   signs  = placas de curva no lado de fora ; fence = mourões de cerca dos dois lados
 //   exit   = objeto que pune quem sai da pista na saída da curva
-//   alert  = nota extra do navegador ('crista' | 'salto' | 'areia' | 'pedras' | 'cuidado')
+//   alert  = nota extra do navegador ('crista' | 'salto' | 'areia' | 'pedras' | 'cuidado' | 'vau' | 'lama' | 'ponte')
 //   jump   = o primeiro segmento é uma crista de salto ; star = 'L' | 'R' (estrela Fifi)
 
 // Tamanho no mundo de cada objeto (altura) e fração da largura que bate (0 = não bate)
@@ -28,6 +29,18 @@ export const OBJECTS = {
     'mourao-madeira': { h: 560, hit: 0.35 },
     'placa-curva': { h: 950, hit: 0.3 },
   },
+  pantanal: {
+    piuva: { h: 2900, hit: 0.18 },
+    caranda: { h: 3900, hit: 0.15 },
+    // bichos: bater conta como batida, mas o bicho só foge (voa ou desliza), sem dano
+    tuiuiu: { h: 900, hit: 0.45, animal: 'voa' },
+    jacare: { h: 330, hit: 0.75, animal: 'desliza', edge: true },
+    // porteira: ~1/3 da altura do carandá; x é a borda de dentro (objeto largo)
+    porteira: { h: 1300, hit: 0.9, edge: true },
+    'placa-curva': { h: 950, hit: 0.3 },
+    // a batida no guarda-corpo é tratada pela física da ponte
+    'guarda-corpo': { h: 520, hit: 0, edge: true },
+  },
 };
 
 const G = {
@@ -46,12 +59,49 @@ const J = {
   mix: [['buriti', 3], ['capim-dourado', 3], ['pedra-arenito', 2], ['duna', 1]],
 };
 
+const PA = {
+  car: [['caranda', 5], ['piuva', 2]],
+  mix: [['caranda', 3], ['piuva', 3]],
+  piu: [['piuva', 6], ['caranda', 2]],
+};
+
+// Pantanal: terra batida escura; lama, vau e ponte têm cores próprias (tabela do prompt do Mapa 3)
+const PANTANAL_COLORS = {
+  road: ['#8A6440', '#7E5A39'],
+  ground: ['#5E7F2E', '#52712A'],
+  rumble: ['#CFC3A0', '#8A6440'],
+  cascalho: ['#8E7A62', '#827058'],
+  areia: ['#C9A46A', '#BD9860'],
+  fog: '#E8A25C',
+  dust: '#9C7A52',
+  surf: {
+    lama: { road: ['#6B4A2B', '#5E4025'], ground: ['#5E7F2E', '#52712A'], rumble: ['#CFC3A0', '#6B4A2B'] },
+    vau: { road: ['#4F7E8C', '#45707D'], ground: ['#5E7F2E', '#52712A'], rumble: ['#CFC3A0', '#4F7E8C'] },
+    ponte: { road: ['#8A6A44', '#7A5C3A'], ground: ['#4F7E8C', '#45707D'], rumble: ['#5A4128', '#8A6A44'] },
+  },
+  splash: { lama: '#4A3220', vau: '#D8ECF2' },
+};
+
+/** Escurece todas as cores (strings #rrggbb) de um objeto de cores, recursivamente. */
+function darken(o, k) {
+  if (typeof o === 'string') {
+    const n = parseInt(o.slice(1), 16);
+    const f = (v) => Math.round(v * k).toString(16).padStart(2, '0');
+    return `#${f((n >> 16) & 255)}${f((n >> 8) & 255)}${f(n & 255)}`;
+  }
+  if (Array.isArray(o)) return o.map((v) => darken(v, k));
+  return Object.fromEntries(Object.entries(o).map(([key, v]) => [key, darken(v, k)]));
+}
+
 export const TRACKS = {
   goias: {
     id: 'goias',
     nome: 'Goiás — Cerrado',
     curto: 'Goiás',
+    desc: 'Terra vermelha e cascalho',
     musica: 'goias',
+    skyTop: '#6E1FA0',
+    fence: 'mourao-cerca',
     seed: 321,
     scale: 1.2,
     piso: 'terra',
@@ -110,7 +160,11 @@ export const TRACKS = {
     id: 'jalapao',
     nome: 'Jalapão — Tocantins',
     curto: 'Jalapão',
+    desc: 'Terra batida e areia fofa',
+    requires: 'goias',
     musica: 'jalapao',
+    skyTop: '#0655F2',
+    fence: 'mourao-madeira',
     seed: 77,
     scale: 1.32,
     piso: 'terra',
@@ -165,15 +219,91 @@ export const TRACKS = {
       { n: 330, c: 0, fence: true, finish: true, deco: J.bur, dens: 0.06 },
     ],
   },
+
+  pantanal: {
+    id: 'pantanal',
+    nome: 'Pantanal — Mato Grosso do Sul',
+    curto: 'Pantanal',
+    desc: 'Lama, vau e ponte de madeira',
+    requires: 'jalapao',
+    musica: 'pantanal',
+    skyTop: '#4B2A6E',
+    fence: 'porteira',
+    fenceStep: 26,
+    fenceX: 1.3,
+    seed: 2024,
+    scale: 1.45,
+    refKmh: 144,
+    piso: 'terra',
+    colors: PANTANAL_COLORS,
+    sections: [
+      // largada na lama, com porteiras nas laterais
+      { n: 90, c: 0, s: 'lama', fence: true, start: true, deco: PA.car, dens: 0.05 },
+      { n: 110, c: 0, s: 'lama', deco: PA.car },
+      // curvas suaves entre carandás e piúvas
+      { n: 240, c: -5, deco: PA.mix },
+      { n: 100, c: 0, deco: PA.car },
+      { n: 240, c: 4, signs: true, deco: PA.mix },
+      { n: 110, c: 0, deco: PA.car },
+      // primeiro vau, em reta
+      { n: 90, c: 0, s: 'vau', alert: 'vau', deco: PA.car, dens: 0.05 },
+      { n: 80, c: 0, deco: PA.piu },
+      // reta longa com piúvas floridas: lugar do turbo
+      { n: 720, c: 0, roll: 300, deco: PA.piu, dens: 0.3 },
+      { n: 60, c: 0, deco: PA.piu, dens: 0.04 },
+      // ponte de madeira longa e reta
+      { n: 260, c: 0, s: 'ponte', alert: 'ponte', bridge: true },
+      { n: 120, c: 0, deco: PA.car, star: 'R' },
+      // S na lama com placas
+      { n: 220, c: 3, s: 'lama', alert: 'lama', signs: true, deco: PA.mix },
+      { n: 220, c: -3, s: 'lama', signs: true, deco: PA.mix },
+      { n: 100, c: 0, deco: PA.car },
+      // segundo vau, em curva (o carro escorrega)
+      { n: 240, c: -4, s: 'vau', alert: 'vau', deco: PA.car, dens: 0.05, star: 'L' },
+      { n: 100, c: 0, deco: PA.car },
+      // tuiuiús e jacarés na beira da pista
+      { n: 440, c: 0, roll: 200, animals: true, alert: 'cuidado', deco: PA.car, dens: 0.06, star: 'R' },
+      { n: 120, c: 0, deco: PA.mix },
+      // curva fechada com porteiras na saída
+      { n: 200, c: 2, signs: true, deco: PA.car, exit: 'porteira' },
+      { n: 120, c: 0, deco: PA.mix },
+      { n: 300, c: -4, signs: true, deco: PA.mix },
+      { n: 200, c: 0, s: 'lama', deco: PA.car },
+      { n: 280, c: 5, deco: PA.mix },
+      // reta final e chegada
+      { n: 330, c: 0, fence: true, finish: true, deco: PA.car, dens: 0.05 },
+    ],
+  },
 };
 
-export const TRACK_ORDER = ['goias', 'jalapao'];
+// Pantanal com chuva: mesmo traçado, ranking/fantasma próprios, aderência −10%, cores ~15% mais escuras
+TRACKS['pantanal-chuva'] = {
+  ...TRACKS.pantanal,
+  id: 'pantanal-chuva',
+  art: 'pantanal',
+  nome: 'Pantanal — Chuva',
+  curto: 'P. Chuva',
+  desc: 'Lama, vau e ponte, com chuva',
+  requires: 'pantanal',
+  rain: true,
+  refKmh: 147,
+  sky: 'ceu-pantanal-chuva',
+  skyTop: '#26323F',
+  tint: 'rgba(30,40,60,0.18)',
+  fogStart: 0.18,
+  fogMax: 0.75,
+  colors: { ...darken(PANTANAL_COLORS, 0.85), fog: '#6E7C88', splash: PANTANAL_COLORS.splash },
+};
+
+export const TRACK_ORDER = ['goias', 'jalapao', 'pantanal', 'pantanal-chuva'];
 
 // Regiões que aparecem no mapa como "Em breve" (posição relativa no mapa do Brasil desenhado)
 export const SOON = [
-  { nome: 'Pantanal', x: 0.34, y: 0.64 },
   { nome: 'Serras de Minas', x: 0.64, y: 0.7 },
   { nome: 'Caatinga', x: 0.77, y: 0.38 },
   { nome: 'Lençóis', x: 0.66, y: 0.17 },
 ];
-export const MAP_POS = { goias: { x: 0.5, y: 0.58 }, jalapao: { x: 0.52, y: 0.4 } };
+export const MAP_POS = {
+  goias: { x: 0.5, y: 0.58 }, jalapao: { x: 0.52, y: 0.4 },
+  pantanal: { x: 0.33, y: 0.62 }, 'pantanal-chuva': { x: 0.44, y: 0.84 },
+};

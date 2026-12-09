@@ -104,15 +104,11 @@ export function drawHud(ctx, race, W, safe) {
     const blink = age < 0.6 && Math.floor(age * 10) % 2 === 0;
     let icon;
     if (note.kind === 'curva') icon = IMG[`nota-${note.dir}${note.n}`];
-    else icon = IMG[`alerta-${note.alerta === 'areia' ? 'cuidado' : note.alerta}`];
+    else icon = IMG[`alerta-${note.alerta}`];
     if (!blink) {
       ctx.imageSmoothingEnabled = true;
       ctx.drawImage(icon, midX + 4, T + 4, 42 * icon.width / icon.height, 42);
       ctx.imageSmoothingEnabled = false;
-    }
-    if (note.kind === 'alerta' && note.alerta === 'areia') {
-      ctx.fillStyle = P.escuro; ctx.fillRect(midX + 6, T + 34, 40, 10);
-      text(ctx, 'AREIA', midX + 26, T + 36, { size: 5, align: 'center', color: P.dourado, shadow: false });
     }
   } else {
     text(ctx, '...', midX + 26, T + 20, { size: 8, align: 'center', color: '#B98FC0' });

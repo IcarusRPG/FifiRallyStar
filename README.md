@@ -4,7 +4,7 @@ Jogo de rally arcade da **Fifi Rally Team**, inspirado nos clássicos de corrida
 
 - **Piloto:** Lelinho (versão cartoon do piloto Lélio Jr.)
 - **Carro:** Century CR7 roxo, nº 321, com as marcas CashCash e bcj
-- **Versão 1:** 2 especiais, **Goiás (Cerrado)** e **Jalapão**. O Jalapão é liberado depois de completar Goiás.
+- **Especiais:** **Goiás (Cerrado)**, **Jalapão**, **Pantanal** e **Pantanal — Chuva**. Cada uma é liberada ao completar a anterior.
 
 **Jogar:** https://game.icarusrpg.com.br/FifiRallyStar/
 
@@ -13,9 +13,22 @@ Jogo de rally arcade da **Fifi Rally Team**, inspirado nos clássicos de corrida
 Chegue ao fim da especial no menor tempo possível. Três rivais largam antes de você: alcance-os e ultrapasse-os. Quando estiver perto de um rival, a poeira dele atrapalha a visão. Ficar no vácuo dá um pouco mais de velocidade.
 
 - **Turbo:** 3 cargas por especial, 4 s cada (até 240 km/h). Use nas retas: em curva, joga o carro para fora.
-- **Navegador:** no topo da tela aparece a próxima nota, uns 2 s antes do trecho. Esquerda/Direita 1 a 6 (1 = mais fechada), Crista, Salto, Areia, Pedras e Cuidado. Pode ser falada, se o aparelho tiver voz em português.
+- **Navegador:** no topo da tela aparece a próxima nota, uns 2 s antes do trecho. Esquerda/Direita 1 a 6 (1 = mais fechada), Crista, Salto, Areia, Pedras, Cuidado, Vau, Lama e Ponte. Pode ser falada, se o aparelho tiver voz em português.
 - **Saltos:** cristas a mais de 150 km/h fazem o carro voar. Aterrissar virando, ou fora da pista, custa 10% da velocidade.
 - **Fora da pista**, a velocidade máxima cai para 90 km/h. **Batida** em árvore, placa ou pedra corta a velocidade para 25%.
+
+### Pisos
+
+| Piso | Aderência | Vel. máxima | Observação |
+| --- | --- | --- | --- |
+| Terra | 0,85 | normal | piso padrão |
+| Cascalho | 0,75 | normal | Goiás |
+| Areia | 0,65 | normal | Jalapão; o carro escorrega |
+| Lama | 0,55 | 150 km/h (turbo 220) | Pantanal; respingos marrons e som abafado |
+| Vau (água rasa) | 0,60 | 100 km/h (turbo 130) | entrar acima de 120 km/h dá um tranco (−15%); gotas na tela ao sair |
+| Ponte de madeira | 0,95 | normal | guarda-corpos dos dois lados: sair da pista é batida |
+
+Na especial com chuva a aderência cai 10% em todos os pisos. No Pantanal, bater num tuiuiú ou num jacaré conta como batida, mas o bicho só foge: o tuiuiú voa e o jacaré desliza para fora.
 - **Estrelas Fifi:** 3 por especial, fora da linha ideal. Pegar custa tempo e conta no seu progresso.
 - **Ranking:** top 10 de cada mapa, com 3 iniciais estilo arcade, e o **fantasma** do seu melhor tempo correndo junto.
 
@@ -66,7 +79,9 @@ npm install
 node tools/test-playwright.mjs
 ```
 
-Os testes sobem um servidor local, usam o Microsoft Edge instalado, tiram capturas em PC 1920×1080, iPhone 844×390, Android 915×412 e retrato 390×844 (pasta `test-shots/`), conferem o console e correm as 2 especiais com piloto automático.
+Os testes sobem um servidor local, usam o Microsoft Edge instalado, tiram capturas em PC 1920×1080, iPhone 844×390, Android 915×412 e retrato 390×844 (pasta `test-shots/`), conferem o console e correm todas as especiais com piloto automático.
+
+Outros scripts de captura: `node tools/map-shots.mjs pantanal` (pontos-chave de um mapa no PC e nos celulares 844×390 e 915×412) e `node tools/car-shots.mjs ROTULO` (zoom do carro).
 
 ## Estrutura
 
@@ -78,7 +93,7 @@ css/style.css            tela, fontes, aviso "Gire o celular"
 js/main.js               loop, escala da tela, transições, desempenho
 js/config.js             constantes (tela lógica 640×360, estrada, física)
 js/road.js               construção do traçado e desenho pseudo-3D
-js/tracks.js             os 2 mapas (trechos, objetos, cores)
+js/tracks.js             os mapas (trechos, objetos, cores, pisos)
 js/player.js             física do CR7
 js/rivals.js             rivais
 js/race.js               uma especial: navegador, estrelas, poeira, fantasma, piloto automático

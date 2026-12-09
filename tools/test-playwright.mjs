@@ -130,8 +130,9 @@ for (const d of DEVICES) {
   await waitReady(page);
   report.races = await page.evaluate(async () => {
     const m = await import('./js/race.js');
+    const { TRACK_ORDER } = await import('./js/tracks.js');
     const out = {};
-    for (const id of ['goias', 'jalapao']) {
+    for (const id of TRACK_ORDER) {
       out[id] = { bom: m.simulateRace(id, 1), medio: m.simulateRace(id, 0.75) };
     }
     return out;

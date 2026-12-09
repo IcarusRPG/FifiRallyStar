@@ -1,5 +1,7 @@
 // Opções e progresso salvos no localStorage.
+import { TRACKS, TRACK_ORDER } from './tracks.js';
 const KEY = 'frr.save.v1';
+const perMap = (v) => Object.fromEntries(TRACK_ORDER.map((id) => [id, typeof v === 'function' ? v(id) : v]));
 
 const DEFAULTS = {
   options: {
@@ -10,10 +12,10 @@ const DEFAULTS = {
     difficulty: 'normal',     // 'facil' | 'normal'
   },
   progress: {
-    unlocked: { goias: true, jalapao: false },
-    stars: { goias: [false, false, false], jalapao: [false, false, false] },
-    best: { goias: null, jalapao: null },
-    completed: { goias: false, jalapao: false },
+    unlocked: perMap((id) => !TRACKS[id].requires),
+    stars: perMap(() => [false, false, false]),
+    best: perMap(null),
+    completed: perMap(false),
   },
   lastInitials: 'AAA',
 };
@@ -26,6 +28,11 @@ function merge(base, extra) {
 }
 
 let data = load();
+// quem já completou um mapa antes desta versão ganha o mapa seguinte liberado
+for (const id of TRACK_ORDER) {
+  const req = TRACKS[id].requires;
+  if (req && data.progress.completed[req]) data.progress.unlocked[id] = true;
+}
 
 function load() {
   try {
@@ -50,7 +57,8 @@ export function setOption(k, v) { data.options[k] = v; save(); }
 export function recordFinish(map, time, starsGot) {
   const p = data.progress;
   p.completed[map] = true;
-  if (map === 'goias') p.unlocked.jalapao = true;
+  // libera as especiais que dependem desta (Goiás → Jalapão → Pantanal → Pantanal com chuva)
+  for (const id of TRACK_ORDER) if (TRACKS[id].requires === map) p.unlocked[id] = true;
   starsGot.forEach((got, i) => { if (got) p.stars[map][i] = true; });
   const isRecord = p.best[map] == null || time < p.best[map];
   if (isRecord) p.best[map] = time;

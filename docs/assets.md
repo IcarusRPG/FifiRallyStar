@@ -32,9 +32,29 @@ Nenhuma passava de 5 MB, mas todas foram recodificadas em 128 kbps para o pacote
 | `Mapas/ObjetoGoiás01..06.png` | 1254×1254 | azul | 01 eucalipto, 02 ipê amarelo, 03 árvore retorcida, 04 cupinzeiro, 05 mourão com arame, 06 placa de curva (seta para a direita). |
 | `Mapas/ObjetoJalapão01..06.png` | 1254×1254 | azul | 01 buriti, 02 capim dourado, 03 duna pequena, 04 pedra de arenito, 05 mourão de madeira, 06 placa de curva. |
 
+### Pantanal (v1.1)
+
+| Original | Tamanho | Fundo | O que mostra / como foi usado |
+| --- | --- | --- | --- |
+| `Mapas/CéuPantanal.png` | 2172×724 | opaco | Fim de tarde: nuvens roxo-acinzentadas, raios de luz dourada e faixa laranja no horizonte. `bg/ceu-pantanal.png`. |
+| `Mapas/CéuPantanalChuva.png` | 2172×724 | opaco | Céu carregado azul-acinzentado com riscos de chuva já pintados. Ativa a especial **Pantanal — Chuva** (`bg/ceu-pantanal-chuva.png`). |
+| `Mapas/SerraPantanal.png` | 2172×724 | azul | Só uma faixa fina de morros baixos azulados (Serra do Amolar) na base; o resto é azul de fundo. Recortada **sem** a regra do azul dominante, porque os morros são azul-arroxeados de verdade (B ≈ 2,6 × R). |
+| `Mapas/VegetaçãoPantanal.png` | — | — | **Não veio.** O pipeline monta uma faixa provisória: capões de mata desenhados em código atrás e carandás/piúvas recortados dos objetos na frente, espaçados e com emenda perfeita. |
+| `Mapas/ObjetoPantanal01.png` | 1254×1254 | azul | Piúva (ipê-roxo) florida, tronco retorcido. `obj/pantanal-piuva.png`. |
+| `Mapas/ObjetoPantanal02.png` | 1254×1254 | azul | Palmeira carandá, tronco alto e copa em leque. `obj/pantanal-caranda.png`. |
+| `Mapas/ObjetoPantanal03.png` | 1254×1254 | azul | Tuiuiú em pé, de perfil. `obj/pantanal-tuiuiu.png`. |
+| `Mapas/ObjetoPantanal04.png` | 1774×887 | azul | Jacaré deitado, de boca aberta, de perfil, com **sombra azul-escura** embaixo. `obj/pantanal-jacare.png`. |
+| `Mapas/ObjetoPantanal05.png` | 1774×887 | azul | Porteira de fazenda fechada entre dois mourões, com **duas sombras azul-escuras** embaixo e vãos entre as tábuas. `obj/pantanal-porteira.png`. |
+| `Mapas/ObjetoPantanal06.png` | 1254×1254 | azul | Placa amarela de curva à direita, enlameada. Espelhada no jogo para as curvas à esquerda. |
+| `Mapas/ObjetoPantanal07.png` | — | — | **Não veio.** A ponte usa os mourões do Jalapão como guarda-corpo. |
+| `music/Pantanal.mp3` | — | — | **Não veio.** O jogo toca `goias.mp3` no Pantanal até ela existir (basta pôr o arquivo em `FRR/music` e rodar o pipeline). |
+
+Ícones novos do navegador, gerados pelo pipeline no estilo da folha de HUD (moldura roxa, desenho claro, rótulo em itálico): **VAU** (água do ícone "VADO", com o nome em português), **LAMA**, **PONTE** e **AREIA** (este faltava desde a V1).
+
 ## O que o pipeline faz
 
 1. **Chroma key do azul**, com cor de fundo medida em cada imagem (o azul varia entre `#0005F7` e `#0210F3`). Na franja, o alfa sai proporcional à "azulice" e a cor é desmisturada do fundo, para não ficar contorno azul.
+   **Remoção reforçada (v1.1, todos os mapas):** objetos e vegetação também perdem os pixels de azul dominante (B > 1,8 × R e B > 1,8 × G) que estão **ligados ao fundo** — as sombras azul-escuras embaixo dos objetos e nos vãos da porteira. Só os ligados ao fundo, porque os contornos escuros dos desenhos também são azulados e, soltos dentro do objeto, abririam buracos. A sombra no chão é feita pelo código.
 2. **Fundo branco** da folha do Lelinho: remove só o branco ligado à borda, preservando estrelas e olhos brancos.
 3. **Separação dos 15 quadros do CR7.** Na folha os carros se encostam, então a máscara é erodida até virar 15 "sementes", e cada pixel vai para a semente mais próxima.
 4. **Normalização:** todos os quadros do carro ficam em 220×166, com o centro do corpo e a base das rodas na mesma âncora (`manifest.json → car.anchor`). Os 4 especiais foram reduzidos para casar com o corpo dos quadros de cima.

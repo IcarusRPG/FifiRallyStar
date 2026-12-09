@@ -25,7 +25,8 @@ export const curveFromNote = (c) => (c === 0 ? 0 : Math.sign(c) * (7 - Math.abs(
 // ------------------------------------------------------------- construção
 export function buildTrack(def) {
   const rng = mulberry32(def.seed);
-  const objs = OBJECTS[def.id];
+  const art = def.art || def.id; // a variante com chuva usa a arte do mapa original
+  const objs = OBJECTS[art];
   const segs = [];
   const notes = [];
   const jumps = new Set();
@@ -34,14 +35,17 @@ export function buildTrack(def) {
   let startSeg = 10;
   let finishSeg = 0;
   const lastOnSide = { '-1': null, '1': null };
+  let animalSide = 1, animalKind = 0;
 
   const addSprite = (seg, key, x, flip = false, extra = {}) => {
     const base = key.replace(/-esq$/, '');
     const o = objs[base];
-    const img = IMG[`${def.id}-${key}`];
+    const img = IMG[`${art}-${key}`];
     const h = o.h;
     const w = h * img.width / img.height;
-    seg.sprites.push({ img, x, w, h, hit: o.hit ? (w * o.hit / 2) / RW : 0, slow: !!o.slow, key: base, flip, ...extra });
+    // objetos largos (porteira, guarda-corpo, jacaré): x é a borda de dentro, não o centro
+    if (o.edge) x = Math.sign(x) * (Math.abs(x) + w / 2 / RW);
+    seg.sprites.push({ img, x, w, h, hit: o.hit ? (w * o.hit / 2) / RW : 0, slow: !!o.slow, key: base, flip, animal: o.animal, ...extra });
   };
 
   for (const sec0 of def.sections) {
@@ -103,9 +107,20 @@ export function buildTrack(def) {
         if (kinds.length && rng() < dens) addSprite(segs[i], pick(side), side * (1.5 + rng() * 2.4));
         if (kinds.length && rng() < dens * 0.4) addSprite(segs[i], pick(side), side * (4.5 + rng() * 4));
       }
-      if (sec.fence && (i - start) % 8 === 0) {
-        const m = def.id === 'goias' ? 'mourao-cerca' : 'mourao-madeira';
-        addSprite(segs[i], m, -1.25); addSprite(segs[i], m, 1.25);
+      if (sec.fence && (i - start) % (def.fenceStep || 8) === 0) {
+        const fx = def.fenceX || 1.25;
+        addSprite(segs[i], def.fence, -fx); addSprite(segs[i], def.fence, fx);
+      }
+      // ponte: guarda-corpos bem colados à pista, dos dois lados
+      if (sec.bridge && (i - start) % 3 === 0) {
+        addSprite(segs[i], 'guarda-corpo', -1.06); addSprite(segs[i], 'guarda-corpo', 1.06);
+      }
+      // bichos na beira da pista (tuiuiús e jacarés), alternando o lado
+      if (sec.animals && (i - start) % 13 === 5) {
+        // alterna lado e bicho na maior parte das vezes, para não repetir o mesmo lado a lado
+        animalSide = rng() < 0.75 ? -animalSide : animalSide;
+        animalKind = rng() < 0.7 ? 1 - animalKind : animalKind;
+        addSprite(segs[i], animalKind ? 'tuiuiu' : 'jacare', animalSide * (1.2 + rng() * 0.35), animalSide < 0);
       }
     }
     if (sec.signs && sec.c) {
@@ -120,6 +135,7 @@ export function buildTrack(def) {
       const out = sec.c > 0 ? -1 : 1;
       for (let i = Math.floor(start + sec.n * 0.55); i < end + 50; i += 7) {
         if (segs[i]) addSprite(segs[i], sec.exit, out * (1.3 + rng() * 0.4));
+      if (objs[sec.exit]?.edge) i += 10; // porteiras: mais espaçadas
       }
     }
   }
@@ -214,13 +230,15 @@ export function renderWorld(ctx, track, view, sprites3d) {
 
   // céu, serra e vegetação (parallax)
   const yOff = clamp(-playerY * 0.0025, -30, 30);
-  ctx.fillStyle = def.id === 'goias' ? '#6E1FA0' : '#0655F2';
+  const art = def.art || def.id;
+  ctx.fillStyle = def.skyTop || '#0655F2';
   ctx.fillRect(0, 0, W, hz + 10);
-  drawLayer(ctx, IMG[`ceu-${def.id}`], W, view.bg.sky, hz + 22, yOff * 0.3);
-  drawLayer(ctx, IMG[`serra-${def.id}`], W, view.bg.hill, hz + 8, yOff * 0.6);
+  drawLayer(ctx, IMG[def.sky || `ceu-${art}`] || IMG[`ceu-${art}`], W, view.bg.sky, hz + 22, yOff * 0.3);
+  drawLayer(ctx, IMG[`serra-${art}`], W, view.bg.hill, hz + 8, yOff * 0.6);
   ctx.fillStyle = def.colors.ground[1];
   ctx.fillRect(0, hz + 6, W, H - hz);
-  drawLayer(ctx, IMG[`vegetacao-${def.id}`], W, view.bg.tree, hz + 14, yOff);
+  drawLayer(ctx, IMG[`vegetacao-${art}`], W, view.bg.tree, hz + 14, yOff);
+  if (def.tint) { ctx.fillStyle = def.tint; ctx.fillRect(0, 0, W, hz + 16); } // céu de chuva: fundo mais escuro
 
   // passo 1 (perto → longe): projeta e decide o que aparece
   let x = 0;
@@ -252,22 +270,45 @@ export function renderWorld(ctx, track, view, sprites3d) {
     const s = vis[i];
     const p1 = s.p1.screen, p2 = s.p2.screen;
     const d = s.dark;
-    const roadCol = s.surface === 'cascalho' ? c.cascalho[d] : s.surface === 'areia' ? c.areia[d] : c.road[d];
-    ctx.fillStyle = c.ground[d];
+    // cores por piso: lama, vau e ponte trazem pista, acostamento e borda próprios
+    const sc = c.surf?.[s.surface];
+    const roadCol = sc ? sc.road[d] : s.surface === 'cascalho' ? c.cascalho[d] : s.surface === 'areia' ? c.areia[d] : c.road[d];
+    ctx.fillStyle = sc ? sc.ground[d] : c.ground[d];
     ctx.fillRect(0, p2.y, W, p1.y - p2.y + 1);
     const r1 = p1.w / 9, r2 = p2.w / 9;
-    poly(ctx, p1.x - p1.w - r1, p1.y, p1.x - p1.w, p1.y, p2.x - p2.w, p2.y, p2.x - p2.w - r2, p2.y, c.rumble[d]);
-    poly(ctx, p1.x + p1.w + r1, p1.y, p1.x + p1.w, p1.y, p2.x + p2.w, p2.y, p2.x + p2.w + r2, p2.y, c.rumble[d]);
+    const rum = sc ? sc.rumble[d] : c.rumble[d];
+    poly(ctx, p1.x - p1.w - r1, p1.y, p1.x - p1.w, p1.y, p2.x - p2.w, p2.y, p2.x - p2.w - r2, p2.y, rum);
+    poly(ctx, p1.x + p1.w + r1, p1.y, p1.x + p1.w, p1.y, p2.x + p2.w, p2.y, p2.x + p2.w + r2, p2.y, rum);
     poly(ctx, p1.x - p1.w, p1.y, p1.x + p1.w, p1.y, p2.x + p2.w, p2.y, p2.x - p2.w, p2.y, roadCol);
+    if (s.surface === 'vau') {
+      // água rasa: faixas com leve brilho refletindo o céu
+      const a = 0.1 + 0.07 * Math.sin(view.time * 3 + s.index * 0.7);
+      ctx.fillStyle = `rgba(215,235,255,${a.toFixed(3)})`;
+      const k1 = d ? 0.35 : 0.8, k2 = d ? 0.35 : 0.8;
+      poly(ctx, p1.x - p1.w * k1, p1.y, p1.x + p1.w * k1, p1.y, p2.x + p2.w * k2, p2.y, p2.x - p2.w * k2, p2.y, ctx.fillStyle);
+    } else if (s.surface === 'ponte') {
+      // juntas entre as tábuas
+      if (s.index % 2 === 0 && p1.y - p2.y >= 1) {
+        ctx.fillStyle = 'rgba(40,24,12,0.35)';
+        ctx.fillRect(p2.x - p2.w, p2.y, p2.w * 2, Math.max(1, (p1.y - p2.y) * 0.25));
+      }
+    } else if (def.rain && s.index % 11 < 2 && p1.w > 4) {
+      // chuva: poças brilhando na pista
+      const side = (s.index * 7919) % 3 - 1;
+      const cx1 = p1.x + side * p1.w * 0.45, cx2 = p2.x + side * p2.w * 0.45;
+      ctx.fillStyle = 'rgba(190,215,240,0.28)';
+      poly(ctx, cx1 - p1.w * 0.28, p1.y, cx1 + p1.w * 0.28, p1.y, cx2 + p2.w * 0.22, p2.y, cx2 - p2.w * 0.22, p2.y, ctx.fillStyle);
+    }
     // marcas de pneu no meio da pista (terra)
-    if (!d && p1.w > 6) {
+    if (!d && p1.w > 6 && s.surface !== 'vau' && s.surface !== 'ponte') {
       ctx.fillStyle = 'rgba(0,0,0,0.07)';
       const t1 = p1.w * 0.42, t2 = p2.w * 0.42, tw1 = p1.w * 0.1, tw2 = p2.w * 0.1;
       poly(ctx, p1.x - t1 - tw1, p1.y, p1.x - t1 + tw1, p1.y, p2.x - t2 + tw2, p2.y, p2.x - t2 - tw2, p2.y, ctx.fillStyle);
       poly(ctx, p1.x + t1 - tw1, p1.y, p1.x + t1 + tw1, p1.y, p2.x + t2 + tw2, p2.y, p2.x + t2 - tw2, p2.y, ctx.fillStyle);
     }
-    if (s.fog > 0.35) {
-      ctx.globalAlpha = Math.min(0.6, (s.fog - 0.35) * 1.1);
+    const f0 = def.fogStart ?? 0.35;
+    if (s.fog > f0) {
+      ctx.globalAlpha = Math.min(def.fogMax ?? 0.6, (s.fog - f0) * 1.1);
       ctx.fillStyle = c.fog;
       ctx.fillRect(0, p2.y, W, p1.y - p2.y + 1);
       ctx.globalAlpha = 1;
@@ -307,6 +348,16 @@ function drawSegmentSprites(ctx, seg, view, extra, W) {
     const dh = sp.h * sc * projX;
     const sx = p1.x + sc * sp.x * RW * projX;
     if (sx + dw < -40 || sx - dw > W + 40) continue;
+    if (sp.flee0 != null) {
+      // bicho atingido: o tuiuiú voa para fora da tela, o jacaré desliza para fora (sem dano visual)
+      const ft = view.time - sp.flee0;
+      if (ft > 1.4) continue;
+      const out = Math.sign(sp.x) || 1;
+      const fx = sp.animal === 'voa' ? out * dw * ft * 2.2 : out * dw * ft * 2.6;
+      const fy = sp.animal === 'voa' ? -dh * ft * (1.2 + ft * 1.5) : 0;
+      drawClipped(ctx, sp.img, sx - dw / 2 + fx, p1.y - dh + fy, dw, dh, sp.animal === 'voa' ? 0 : seg.clip, sp.flip, Math.max(0, 1 - ft / 1.4));
+      continue;
+    }
     drawClipped(ctx, sp.img, sx - dw / 2, p1.y - dh, dw, dh, seg.clip, sp.flip);
   }
   if (seg.arch) drawArch(ctx, seg, seg.arch);

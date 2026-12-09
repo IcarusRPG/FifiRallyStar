@@ -1,4 +1,4 @@
-﻿#!/usr/bin/env python3
+#!/usr/bin/env python3
 """Pipeline de assets do Fifi Rally — gera tudo em game/assets a partir dos originais.
 
 Uso:  python tools/build-assets.py [--src CAMINHO_DA_PASTA_FRR]
@@ -16,7 +16,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFont
 from scipy import ndimage
 
 GAME = Path(__file__).resolve().parents[1]
@@ -84,8 +84,14 @@ def keep_main(im, min_frac=0.02, thr=40):
 
 
 # --------------------------------------------------------- remoção de fundo
-def key_blue(im):
-    """Chroma key do azul #0000FF com descontaminação de cor nas bordas."""
+def key_blue(im, shadows=True):
+    """Chroma key do azul #0000FF com descontaminação de cor nas bordas.
+
+    shadows=True (objetos e vegetação): também apaga os pixels de azul dominante
+    (B > 1,8×R e B > 1,8×G) ligados ao fundo: as sombras azul-escuras que o gerador põe
+    embaixo dos objetos e nos vãos (a sombra no chão é feita pelo código). Só os ligados
+    ao fundo, para não abrir buracos em contornos escuros dentro do objeto. A serra usa
+    shadows=False porque os morros azulados do Pantanal são azul dominante de verdade."""
     a = np.asarray(im.convert("RGBA")).astype(np.float32)
     r, g, b = a[..., 0], a[..., 1], a[..., 2]
     dom = b - np.maximum(r, g)
@@ -93,6 +99,10 @@ def key_blue(im):
     bgc = np.median(a[strong][:, :3], axis=0) if strong.any() else np.array([0, 10, 245], np.float32)
     dist = np.sqrt(((a[..., :3] - bgc) ** 2).sum(-1))
     bg = strong | (dist < 60)
+    if shadows:
+        bluish = (b > 1.8 * r) & (b > 1.8 * g) & (b > 8)
+        lab, _ = ndimage.label(bluish | bg)
+        bg = bg | np.isin(lab, np.unique(lab[bg])) & (lab > 0)
     near = ndimage.binary_dilation(bg, iterations=3) & ~bg
     # franja: alfa proporcional à "azulice" e desmistura da cor de fundo
     t = np.clip((dom - 30) / 130.0, 0, 1)
@@ -104,7 +114,7 @@ def key_blue(im):
     unmixed = (a[..., :3] - (1 - alpha)[..., None] * bgc) / al
     out[..., :3] = np.where(near[..., None], unmixed, a[..., :3])
     # azul residual em pixels de borda: limita o canal B ao maior entre R e G (+ folga)
-    edge = near & (dom > 25)
+    edge = near & (dom > (8 if shadows else 25))
     out[..., 2] = np.where(edge, np.minimum(out[..., 2], np.maximum(out[..., 0], out[..., 1]) + 25), out[..., 2])
     out[..., 3] = alpha * 255
     out[alpha < 0.08] = 0
@@ -153,34 +163,96 @@ def seamless(im, band=24):
 
 
 # ----------------------------------------------------------------- etapas
+REGIONS = (("goias", "Goiás"), ("jalapao", "Jalapão"), ("pantanal", "Pantanal"))
+MISSING = []  # arquivos esperados que não existem (vão para o relatório e o manifest)
+
+
 def build_backgrounds(src):
     mapas = src / "img" / "Mapas"
     info = {}
-    for reg, regname in (("goias", "Goiás"), ("jalapao", "Jalapão")):
-        for layer, fname, key in (("ceu", f"Céu{regname}.png", False),
-                                  ("serra", f"Serra{regname}.png", True),
-                                  ("vegetacao", f"Vegetação{regname}.png", True)):
-            im = rgba(mapas / fname)
-            if key:
-                im = key_blue(im)
+    layers = [("ceu", "Céu{}.png", False), ("serra", "Serra{}.png", True), ("vegetacao", "Vegetação{}.png", True)]
+    for reg, regname in REGIONS:
+        for layer, pat, key in layers + ([("ceu-chuva", "Céu{}Chuva.png", False)] if reg == "pantanal" else []):
+            p = mapas / pat.format(regname)
+            if not p.exists():
+                MISSING.append(p.name)
+                if layer == "vegetacao":
+                    im = fallback_vegetation(src, regname)  # provisória, montada com os objetos do mapa
+                else:
+                    continue
+            else:
+                im = rgba(p)
+                if key:
+                    im = key_blue(im, shadows=layer != "serra")
             im = resize(im, 1440, 480)
             im, diff, fixed = seamless(im)
-            save_png(im, f"img/bg/{layer}-{reg}.png", {"seam_diff": diff, "seam_fixed": fixed})
-            info[f"{layer}-{reg}"] = (diff, fixed)
+            name = f"ceu-{reg}-chuva" if layer == "ceu-chuva" else f"{layer}-{reg}"
+            save_png(im, f"img/bg/{name}.png", {"seam_diff": diff, "seam_fixed": fixed})
+            info[name] = (diff, fixed)
     return info
+
+
+def fallback_vegetation(src, regname):
+    """Faixa de vegetação provisória (quando falta Vegetação<Mapa>.png): capões de piúvas e
+    carandás recortados dos objetos do próprio mapa, em duas fileiras, com a de trás mais escura."""
+    mapas = src / "img" / "Mapas"
+    objs = [crop_alpha(keep_main(key_blue(rgba(mapas / f"Objeto{regname}{i:02d}.png")), 0.01)) for i in (1, 2)]
+    W, H = 2172, 724
+    out = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    rnd = np.random.default_rng(7)
+    d = ImageDraw.Draw(out)
+
+    def blob(cx, base, w, h, col):
+        # capão de mata: aglomerado de copas redondas, em pixel art (sem suavização)
+        for _ in range(9):
+            rx = w * rnd.uniform(0.18, 0.32); ry = h * rnd.uniform(0.35, 0.55)
+            x = cx + rnd.uniform(-w / 2 + rx, w / 2 - rx); y = base - ry - rnd.uniform(0, max(1.0, h - 2 * ry))
+            for dx in (0, -W, W):
+                d.ellipse((x - rx + dx, y - ry, x + rx + dx, base), fill=col, outline=(0x1C, 0x2E, 0x1A, 255), width=3)
+                d.ellipse((x - rx * 0.75 + dx, y - ry * 0.9, x + rx * 0.35 + dx, y + ry * 0.1), fill=(0x3F, 0x63, 0x34, 255))
+                d.ellipse((x - rx * 0.55 + dx, y - ry * 0.8, x - rx * 0.05 + dx, y - ry * 0.35), fill=(0x55, 0x7E, 0x3C, 255))
+
+    # fileira de trás: capões escuros, baixos e espalhados
+    x = 0
+    while x < W:
+        w = rnd.uniform(160, 320)
+        blob(x, H - 10, w, rnd.uniform(50, 95), (0x2E, 0x48, 0x2A, 255))
+        x += w * rnd.uniform(0.8, 1.6)
+    # fileira da frente: carandás e piúvas soltos, com espaço entre eles
+    x = 20
+    while x < W:
+        o = objs[1] if rnd.random() < 0.6 else objs[0]
+        h = rnd.uniform(120, 175) if o is objs[1] else rnd.uniform(75, 115)
+        im = resize(o, h=int(h))
+        for dx in (0, -W, W):  # repete nas bordas: emenda perfeita
+            out.alpha_composite(im, (int(x - im.width / 2 + dx), H - im.height - 4))
+        x += rnd.uniform(70, 190) if rnd.random() < 0.7 else rnd.uniform(220, 330)
+    # capim baixo na base, para não mostrar "pés" soltos
+    for xx in range(0, W, 6):
+        hh = 12 + int(5 * np.sin(xx / 37.0) + 4 * np.sin(xx / 11.0))
+        d.rectangle((xx, H - hh, xx + 6, H), fill=(0x4E, 0x6E, 0x28, 255))
+    return out
 
 
 OBJ_NAMES = {
     "goias": ["eucalipto", "ipe-amarelo", "arvore-retorcida", "cupinzeiro", "mourao-cerca", "placa-curva"],
     "jalapao": ["buriti", "capim-dourado", "duna", "pedra-arenito", "mourao-madeira", "placa-curva"],
+    "pantanal": ["piuva", "caranda", "tuiuiu", "jacare", "porteira", "placa-curva", "guarda-corpo"],
 }
+OPTIONAL_OBJ = {("pantanal", 7)}
 
 
 def build_objects(src):
     mapas = src / "img" / "Mapas"
-    for reg, regname in (("goias", "Goiás"), ("jalapao", "Jalapão")):
+    for reg, regname in REGIONS:
         for i, nm in enumerate(OBJ_NAMES[reg], 1):
-            im = key_blue(rgba(mapas / f"Objeto{regname}{i:02d}.png"))
+            p = mapas / f"Objeto{regname}{i:02d}.png"
+            if not p.exists():
+                MISSING.append(p.name)
+                if (reg, i) not in OPTIONAL_OBJ:
+                    print("  FALTA (obrigatório):", p.name)
+                continue
+            im = key_blue(rgba(p))
             im = keep_main(im, 0.01)
             im = crop_alpha(im)
             im = resize(im, scale=0.3)
@@ -306,9 +378,68 @@ def build_hud(src):
     for (x, y, w, h), nm in zip(curve, names):
         im = hud.crop((x - 2, y - 2, x + w + 2, y + h + 2))
         save_png(resize(im, h=88), f"img/hud/nota-{nm}.png")
+    made = {}
     for (x, y, w, h), nm in zip(alerts, ["crista", "salto", "vado", "pedras", "cuidado"]):
-        im = hud.crop((x - 2, y - 2, x + w + 2, y + h + 2))
-        save_png(resize(im, h=88), f"img/hud/alerta-{nm}.png")
+        im = resize(hud.crop((x - 2, y - 2, x + w + 2, y + h + 2)), h=88)
+        made[nm] = im
+        save_png(im, f"img/hud/alerta-{nm}.png")
+    build_extra_alerts(made)
+
+
+def build_extra_alerts(made):
+    """Ícones novos do navegador no mesmo estilo da folha de HUD: moldura roxa, desenho claro
+    no alto e rótulo em itálico com contorno. 'vau' reaproveita o desenho de água do 'vado'."""
+    font_path = GAME / "assets" / "fonts" / "PressStart2P-Regular.ttf"
+    base = made["cuidado"]
+    a = np.asarray(base)
+    fill = np.median(a[40:50, 14:22, :3].reshape(-1, 3), 0).astype(np.uint8)  # roxo do miolo
+
+    def blank(src, top=7, bottom=82):
+        arr = np.asarray(src).copy()
+        arr[top:bottom, 11:-11, :3] = fill
+        return Image.fromarray(arr, "RGBA")
+
+    def label(im, txt):
+        f = ImageFont.truetype(str(font_path), 11 if len(txt) <= 4 else 10)
+        layer = Image.new("RGBA", (im.width * 2, 30), (0, 0, 0, 0))
+        d = ImageDraw.Draw(layer)
+        tw = d.textlength(txt, font=f)
+        d.text(((layer.width - tw) / 2, 8), txt, font=f, fill=(255, 255, 255, 255), stroke_width=2, stroke_fill=(48, 16, 52, 255))
+        # itálico como na folha: inclina ~12°
+        layer = layer.transform(layer.size, Image.AFFINE, (1, 0.22, -4, 0, 1, 0), Image.NEAREST)
+        im.alpha_composite(layer.crop((im.width // 2, 0, im.width // 2 + im.width, 30)), (0, 54))
+        return im
+
+    LIGHT, MID, DARK = (238, 222, 238, 255), (196, 170, 200, 255), (120, 84, 128, 255)
+    # VAU: água do "vado" com o rótulo certo
+    vau = np.asarray(made["vado"]).copy()
+    vau[56:82, 13:-13, :3] = fill
+    save_png(label(Image.fromarray(vau, "RGBA"), "VAU"), "img/hud/alerta-vau.png")
+    # LAMA: poça marrom com respingos
+    im = blank(base); d = ImageDraw.Draw(im)
+    d.ellipse((22, 34, 74, 52), fill=(107, 74, 43, 255), outline=(60, 38, 22, 255), width=2)
+    d.ellipse((32, 37, 52, 44), fill=(140, 102, 64, 255))
+    for (cx, cy, r) in ((26, 24, 4), (40, 18, 3), (58, 16, 4), (70, 26, 3), (49, 27, 2)):
+        d.ellipse((cx - r, cy - r, cx + r, cy + r), fill=(140, 102, 64, 255), outline=(60, 38, 22, 255))
+    save_png(label(im, "LAMA"), "img/hud/alerta-lama.png")
+    # PONTE: tábuas em perspectiva com guarda-corpos
+    im = blank(base); d = ImageDraw.Draw(im)
+    d.polygon([(38, 16), (58, 16), (78, 52), (18, 52)], fill=MID, outline=DARK)
+    for i in range(6):
+        t = i / 5; y = 18 + t * 32
+        d.line([(38 - t * 20, y), (58 + t * 20, y)], fill=DARK, width=1)
+    d.line([(36, 12), (14, 50)], fill=LIGHT, width=3); d.line([(60, 12), (82, 50)], fill=LIGHT, width=3)
+    for t in (0.15, 0.5, 0.85):
+        d.line([(36 - t * 22, 12 + t * 38), (36 - t * 22, 20 + t * 38)], fill=LIGHT, width=2)
+        d.line([(60 + t * 22, 12 + t * 38), (60 + t * 22, 20 + t * 38)], fill=LIGHT, width=2)
+    save_png(label(im, "PONTE"), "img/hud/alerta-ponte.png")
+    # AREIA: duna com grãos (faltava na folha de HUD)
+    im = blank(base); d = ImageDraw.Draw(im)
+    d.pieslice((16, 24, 80, 84), 180, 360, fill=(230, 190, 120, 255), outline=(150, 100, 50, 255))
+    for (cx, cy) in ((30, 44), (44, 36), (58, 42), (66, 48), (38, 48), (52, 50)):
+        d.rectangle((cx, cy, cx + 2, cy + 2), fill=(170, 120, 60, 255))
+    im2 = np.asarray(im).copy(); im2[54:82, 13:-13, :3] = fill
+    save_png(label(Image.fromarray(im2, "RGBA"), "AREIA"), "img/hud/alerta-areia.png")
 
 
 def build_portraits(src):
@@ -360,6 +491,12 @@ def build_art(src):
 
 def build_music(src):
     names = {"Intro.mp3": "intro.mp3", "BoxFifi.mp3": "boxfifi.mp3", "Goias.mp3": "goias.mp3", "Jalapão.mp3": "jalapao.mp3"}
+    # Pantanal: qualquer mp3 com "pantanal" no nome (opcional; sem ele o jogo usa goias.mp3)
+    extra = [p.name for p in (src / "music").glob("*.mp3") if "pantanal" in p.name.lower()]
+    if extra:
+        names[extra[0]] = "pantanal.mp3"
+    else:
+        MISSING.append("music/Pantanal.mp3")
     ff = shutil.which("ffmpeg")
     for s, d in names.items():
         sp = src / "music" / s
@@ -395,7 +532,10 @@ def main():
         st(src)
     total = sum(v["bytes"] for v in MANIFEST["images"].values()) + sum(v["bytes"] for v in MANIFEST["music"].values())
     MANIFEST["total_bytes"] = total
+    MANIFEST["missing"] = sorted(set(MISSING))
     (OUT / "manifest.json").write_text(json.dumps(MANIFEST, indent=1, ensure_ascii=False), encoding="utf-8")
+    if MISSING:
+        print('Arquivos que faltam:', ', '.join(sorted(set(MISSING))))
     print(f"OK: {len(MANIFEST['images'])} imagens, {len(MANIFEST['music'])} músicas, total {total / 1e6:.1f} MB")
 
 

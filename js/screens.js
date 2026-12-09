@@ -1,7 +1,7 @@
 // Telas: carregando, abertura, título, menu, seleção de mapa, antes da largada, corrida (com pausa),
 // resultado (com iniciais), pódio, ranking, opções e créditos.
 import { H, PALETTE as P, GAME_TITLE, GAME_SUBTITLE, VERSION } from './config.js';
-import { IMG } from './assets.js';
+import { IMG, musicFor } from './assets.js';
 import { TRACKS, TRACK_ORDER, SOON, MAP_POS } from './tracks.js';
 import { input, nextMenu, nextTap, flushMenus, enableTilt, disableTilt, clearEdges } from './input.js';
 import { playMusic, sfx, setVolumes, unlockAudio, hasVoice } from './audio.js';
@@ -217,8 +217,9 @@ export function createScreens(app) {
       this.t += dt;
       const ev = nextMenu(), tap = nextTap();
       if (ev === 'back') { sfx.back(); app.goto('menu'); return; }
-      if (ev === 'left' || ev === 'up') { this.sel = (this.sel + 1) % 2; sfx.click(); }
-      if (ev === 'right' || ev === 'down') { this.sel = (this.sel + 1) % 2; sfx.click(); }
+      const nT = TRACK_ORDER.length;
+      if (ev === 'left' || ev === 'up') { this.sel = (this.sel + nT - 1) % nT; sfx.click(); }
+      if (ev === 'right' || ev === 'down') { this.sel = (this.sel + 1) % nT; sfx.click(); }
       const id = TRACK_ORDER[this.sel];
       const unlocked = progress().unlocked[id];
       if (ev === 'ok') { if (unlocked) { sfx.click(); app.goto('prelargada', { map: id }); } else sfx.back(); }
@@ -272,22 +273,23 @@ export function createScreens(app) {
       const px = Math.max(mx + mw + 10, W - 280 - app.safe.right), pw = W - px - 12 - app.safe.right;
       panel(ctx, px, 50, pw, 250, { cut: 8 });
       ctx.imageSmoothingEnabled = true;
-      ctx.drawImage(IMG[`ceu-${id}`], 0, 120, 1440, 360, px + 6, 56, pw - 12, 70);
-      ctx.drawImage(IMG[`serra-${id}`], 0, 120, 1440, 360, px + 6, 56, pw - 12, 70);
-      ctx.drawImage(IMG[`vegetacao-${id}`], 0, 120, 1440, 360, px + 6, 56, pw - 12, 70);
+      const art = tr.art || id;
+      ctx.drawImage(IMG[tr.sky || `ceu-${art}`] || IMG[`ceu-${art}`], 0, 120, 1440, 360, px + 6, 56, pw - 12, 70);
+      ctx.drawImage(IMG[`serra-${art}`], 0, 120, 1440, 360, px + 6, 56, pw - 12, 70);
+      ctx.drawImage(IMG[`vegetacao-${art}`], 0, 120, 1440, 360, px + 6, 56, pw - 12, 70);
       ctx.imageSmoothingEnabled = false;
-      text(ctx, tr.nome.toUpperCase(), px + pw / 2, 136, { size: 8, align: 'center', color: P.dourado });
+      text(ctx, tr.nome.toUpperCase(), px + pw / 2, 136, { size: tr.nome.length > 20 ? 6 : 8, align: 'center', color: P.dourado });
       text(ctx, 'MELHOR TEMPO', px + 12, 158, { size: 6, color: '#E8C8F0' });
       text(ctx, fmtTime(pr.best[id]), px + pw - 12, 158, { size: 7, align: 'right' });
       text(ctx, 'ESTRELAS FIFI', px + 12, 178, { size: 6, color: '#E8C8F0' });
       pr.stars[id].forEach((g, i) => drawStarIcon(ctx, px + pw - 50 + i * 18, 181, 7, g));
-      text(ctx, id === 'goias' ? 'Terra vermelha e cascalho' : 'Terra batida e areia fofa', px + pw / 2, 200, { size: 5, align: 'center', color: '#C8B8C8' });
+      text(ctx, tr.desc, px + pw / 2, 200, { size: 5, align: 'center', color: '#C8B8C8' });
       this.goR = { x: px + 20, y: 250, w: pw - 40, h: 34 };
       if (pr.unlocked[id]) {
         panel(ctx, this.goR.x, this.goR.y, this.goR.w, this.goR.h, { fill: P.roxo, border: P.dourado, cut: 6 });
         text(ctx, 'CORRER ▶', px + pw / 2, 267, { size: 10, align: 'center', base: 'middle' });
       } else {
-        text(ctx, 'COMPLETE GOIÁS', px + pw / 2, 258, { size: 7, align: 'center', color: '#FF8A7A' });
+        text(ctx, `COMPLETE ${TRACKS[tr.requires].curto.toUpperCase()}`, px + pw / 2, 258, { size: 7, align: 'center', color: '#FF8A7A' });
         text(ctx, 'PARA LIBERAR', px + pw / 2, 272, { size: 7, align: 'center', color: '#FF8A7A' });
       }
       this.backR = backButton(ctx, app);
@@ -318,7 +320,7 @@ export function createScreens(app) {
       const pw = 300, px = (W - pw) / 2;
       panel(ctx, px, 196, pw, 120, { cut: 8 });
       text(ctx, 'PARQUE DE ASSISTÊNCIA', W / 2, 206, { size: 6, align: 'center', color: '#E8C8F0' });
-      text(ctx, tr.nome.toUpperCase(), W / 2, 222, { size: 10, align: 'center', color: P.dourado });
+      text(ctx, tr.nome.toUpperCase(), W / 2, 222, { size: tr.nome.length > 20 ? 7 : 10, align: 'center', color: P.dourado });
       text(ctx, 'MELHOR', px + 16, 246, { size: 7, color: '#E8C8F0' });
       text(ctx, fmtTime(pr.best[this.map]), px + pw - 16, 246, { size: 8, align: 'right' });
       text(ctx, 'ESTRELAS', px + 16, 266, { size: 7, color: '#E8C8F0' });
@@ -345,7 +347,7 @@ export function createScreens(app) {
       this.pauseMenu = null;
       input.autoAccel = o.autoAccel;
       if (o.touchMode === 'inclinacao') enableTilt(); else disableTilt();
-      playMusic(TRACKS[this.map].musica);
+      playMusic(musicFor(TRACKS[this.map].musica));
       flushMenus();
     },
     exit() { this.race?.stop(); disableTilt(); input.touchButtons = []; },
@@ -378,12 +380,12 @@ export function createScreens(app) {
         const res = r.result();
         const o = progress();
         const prevBest = o.best[this.map];
-        const wasUnlocked = o.unlocked.jalapao;
+        const before = { ...o.unlocked };
         const isRecord = recordFinish(this.map, res.tempo, res.estrelas);
         if (isRecord) saveGhost(this.map, res.ghost);
         res.recorde = isRecord;
         res.prevBest = prevBest;
-        res.desbloqueou = !wasUnlocked && o.unlocked.jalapao;
+        res.desbloqueou = TRACK_ORDER.find((id) => !before[id] && o.unlocked[id]) || null;
         app.goto('resultado', res);
       }
     },
@@ -424,7 +426,8 @@ export function createScreens(app) {
       const items = [];
       if (this.res.posicao === 1) items.push({ label: 'VER O PÓDIO', action: () => app.goto('podio', this.res) });
       items.push({ label: 'CORRER DE NOVO', action: () => app.goto('corrida', { map: this.res.mapa }) });
-      if (this.res.mapa === 'goias' && progress().unlocked.jalapao) items.push({ label: 'IR PARA O JALAPÃO', action: () => app.goto('prelargada', { map: 'jalapao' }) });
+      const next = TRACK_ORDER.find((id) => TRACKS[id].requires === this.res.mapa && progress().unlocked[id]);
+      if (next) items.push({ label: `IR PARA ${TRACKS[next].curto.toUpperCase()}`, action: () => app.goto('prelargada', { map: next }) });
       items.push({ label: 'ESCOLHER ESPECIAL', action: () => app.goto('mapa') });
       this.menu = new Menu(items, { x: 20 + app.safe.left, y: 228, w: 250, h: 22, gap: 5, size: 7 });
     },
@@ -476,7 +479,7 @@ export function createScreens(app) {
       } else if (res.prevBest != null) {
         text(ctx, `RECORDE ${fmtTime(res.prevBest)}`, L + 125, 140, { size: 6, align: 'center', color: '#E8C8F0' });
       }
-      if (res.desbloqueou) text(ctx, 'JALAPÃO LIBERADO!', L + 125, 156, { size: 7, align: 'center', color: P.dourado });
+      if (res.desbloqueou) text(ctx, `${TRACKS[res.desbloqueou].curto.toUpperCase()} LIBERADO!`, L + 125, 156, { size: 7, align: 'center', color: P.dourado });
       // classificação geral
       const gx = Math.max(L + 270, W - 250 - app.safe.right), gw = W - gx - 14 - app.safe.right;
       panel(ctx, gx, 14, gw, 330, { cut: 8 });
@@ -545,17 +548,21 @@ export function createScreens(app) {
       this.t += dt;
       const ev = nextMenu(), tap = nextTap();
       if (ev === 'back' || hit(this.backR, tap)) { sfx.back(); app.goto('menu'); return; }
-      if (ev === 'left' || ev === 'right' || ev === 'ok') { this.tab = 1 - this.tab; sfx.click(); this.load(); }
+      const nT = TRACK_ORDER.length;
+      if (ev === 'left') { this.tab = (this.tab + nT - 1) % nT; sfx.click(); this.load(); }
+      if (ev === 'right' || ev === 'ok') { this.tab = (this.tab + 1) % nT; sfx.click(); this.load(); }
       if (tap && this.tabR) this.tabR.forEach((r, i) => { if (hit(r, tap) && this.tab !== i) { this.tab = i; sfx.click(); this.load(); } });
     },
     draw(ctx, W) {
       cover(ctx, IMG.destaque, W, 0.7);
       text(ctx, 'RANKING', W / 2, 12, { size: 14, align: 'center', color: P.dourado, outline: 5 });
       this.tabR = [];
+      const tw = Math.min(148, Math.floor((W - 40 - app.safe.left - app.safe.right) / TRACK_ORDER.length) - 4);
+      const tx0 = W / 2 - (TRACK_ORDER.length * (tw + 4) - 4) / 2;
       TRACK_ORDER.forEach((id, i) => {
-        const r = { x: W / 2 - 150 + i * 152, y: 38, w: 148, h: 22 };
+        const r = { x: tx0 + i * (tw + 4), y: 38, w: tw, h: 22 };
         panel(ctx, r.x, r.y, r.w, r.h, { cut: 5, fill: i === this.tab ? P.roxo : 'rgba(42,21,48,0.85)', border: i === this.tab ? P.dourado : P.lilas });
-        text(ctx, TRACKS[id].curto.toUpperCase(), r.x + r.w / 2, r.y + 11, { size: 8, align: 'center', base: 'middle' });
+        text(ctx, TRACKS[id].curto.toUpperCase(), r.x + r.w / 2, r.y + 11, { size: tw < 120 ? 6 : 8, align: 'center', base: 'middle' });
         this.tabR.push(r);
       });
       const px = W / 2 - 150, pw = 300;

@@ -123,6 +123,18 @@ export const sfx = {
     if (!unlocked) return; const t = ac.currentTime;
     [523, 659, 784, 1046, 784, 1046].forEach((f, i) => osc('square', f, t + i * 0.12, 0.2, 0.14));
   },
+  // Pantanal: entrada no vau (espirro de água), tábua da ponte, respingo de lama
+  splash() {
+    if (!unlocked) return; const t = ac.currentTime;
+    noise(t, 0.5, 0.6, 'bandpass', 1800, 500, 0.9);
+    noise(t + 0.05, 0.35, 0.3, 'highpass', 3000, 1500, 0.7);
+  },
+  plank() {
+    if (!unlocked) return; const t = ac.currentTime;
+    osc('triangle', 150 + Math.random() * 25, t, 0.07, 0.16, 95);
+    noise(t, 0.05, 0.12, 'bandpass', 700, 400, 2);
+  },
+  mud() { if (unlocked) { const t = ac.currentTime; noise(t, 0.18, 0.25, 'lowpass', 500, 160, 1.2); } },
   record() {
     if (!unlocked) return; const t = ac.currentTime;
     [784, 988, 1175, 1568].forEach((f, i) => osc('triangle', f, t + i * 0.1, 0.3, 0.2));
@@ -148,8 +160,17 @@ export function engineStart() {
   const sf = ac.createBiquadFilter(); sf.type = 'bandpass'; sf.frequency.value = 2200; sf.Q.value = 4;
   const sg = ac.createGain(); sg.gain.value = 0;
   sk.connect(sf); sf.connect(sg); sg.connect(sfxBus);
-  o1.start(t); o2.start(t); ns.start(t); sk.start(t);
-  eng = { o1, o2, lp, g, ns, ng, nf, sk, sg };
+  // água correndo (vau) e chuva contínua
+  const ws = ac.createBufferSource(); ws.buffer = noiseBuf; ws.loop = true;
+  const wf = ac.createBiquadFilter(); wf.type = 'bandpass'; wf.frequency.value = 1400; wf.Q.value = 0.6;
+  const wg = ac.createGain(); wg.gain.value = 0;
+  ws.connect(wf); wf.connect(wg); wg.connect(sfxBus);
+  const rs = ac.createBufferSource(); rs.buffer = noiseBuf; rs.loop = true;
+  const rf = ac.createBiquadFilter(); rf.type = 'highpass'; rf.frequency.value = 2500; rf.Q.value = 0.3;
+  const rg = ac.createGain(); rg.gain.value = 0;
+  rs.connect(rf); rf.connect(rg); rg.connect(sfxBus);
+  o1.start(t); o2.start(t); ns.start(t); sk.start(t); ws.start(t, 0.3); rs.start(t, 0.7);
+  eng = { o1, o2, lp, g, ns, ng, nf, sk, sg, ws, wg, wf, rs, rg };
 }
 export function engineUpdate(rpm, speedPct, opts) {
   if (!eng) return;
@@ -160,15 +181,19 @@ export function engineUpdate(rpm, speedPct, opts) {
   eng.lp.frequency.setTargetAtTime(400 + rpm * 1400 + (opts.turbo ? 900 : 0), t, 0.08);
   eng.g.gain.setTargetAtTime(0.09 + rpm * 0.07, t, 0.05);
   eng.ng.gain.setTargetAtTime(Math.min(0.3, speedPct * (opts.surfaceNoise || 0.08) + (opts.offroad ? 0.15 : 0)), t, 0.1);
-  eng.nf.frequency.setTargetAtTime(opts.sand ? 500 : 1100, t, 0.2);
+  // lama: ruído abafado (filtro mais grave); areia: médio; resto: aberto
+  eng.nf.frequency.setTargetAtTime(opts.mud ? 260 : opts.sand ? 500 : 1100, t, 0.2);
+  eng.wg.gain.setTargetAtTime(opts.water ? 0.12 + speedPct * 0.25 : 0, t, 0.12);
+  eng.wf.frequency.setTargetAtTime(900 + speedPct * 1200, t, 0.2);
+  eng.rg.gain.setTargetAtTime(opts.rain ? 0.07 : 0, t, 0.5);
   eng.sg.gain.setTargetAtTime(opts.drift ? 0.18 : 0, t, 0.05);
 }
 export function engineStop() {
   if (!eng) return;
   const t = ac.currentTime;
-  for (const g of [eng.g, eng.ng, eng.sg]) g.gain.setTargetAtTime(0, t, 0.08);
+  for (const g of [eng.g, eng.ng, eng.sg, eng.wg, eng.rg]) g.gain.setTargetAtTime(0, t, 0.08);
   const e = eng; eng = null;
-  setTimeout(() => { try { e.o1.stop(); e.o2.stop(); e.ns.stop(); e.sk.stop(); } catch { /* já parado */ } }, 400);
+  setTimeout(() => { try { e.o1.stop(); e.o2.stop(); e.ns.stop(); e.sk.stop(); e.ws.stop(); e.rs.stop(); } catch { /* já parado */ } }, 400);
 }
 
 // ---------------------------------------------------------------- voz do navegador

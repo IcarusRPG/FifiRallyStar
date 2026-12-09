@@ -1,7 +1,7 @@
 // Constantes do jogo: nome, tela lógica, estrada e física.
 export const GAME_TITLE = 'Fifi Rally Rush';
 export const GAME_SUBTITLE = 'Rota 321';
-export const VERSION = '1.0.1';
+export const VERSION = '1.1.0';
 
 // Tela lógica 16:9 com altura fixa; a largura cresce até 780 em telas mais largas.
 export const H = 360;
@@ -60,7 +60,13 @@ export const PHYS = {
   turboCharges: 3,
   steer: 2.2,          // velocidade lateral (larguras de meia pista por segundo, no máximo)
   centrifugal: 0.34,
-  grip: { asfalto: 1.0, terra: 0.85, cascalho: 0.75, areia: 0.65 },
+  grip: { asfalto: 1.0, terra: 0.85, cascalho: 0.75, areia: 0.65, lama: 0.55, vau: 0.6, ponte: 0.95 },
+  // pisos com velocidade máxima própria (km/h), normal e com turbo
+  surfMax: { lama: 150, vau: 100 },
+  surfTurbo: { lama: 220, vau: 130 },
+  vauEntryKmh: 120,    // entrar no vau acima disso dá um tranco
+  vauEntryLoss: 0.15,  // perde 15% da velocidade no tranco
+  rainGrip: 0.9,       // chuva: aderência −10% em todos os pisos
   carHalfW: 0.27,      // meia largura do carro em meias-pistas
   xLimit: 2.4,
   jumpMinKmh: 150,

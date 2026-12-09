@@ -15,7 +15,8 @@ export const PLAYER_CAR_W = CAR_WORLD_W * PLAYER_SCALE * ROAD.projX;
 const NOMES = ['Bia Serrana', 'Zé do Pó', 'Lu Ventania', 'Caio Barro', 'Nina Atalho', 'Beto Rampa', 'Gabi Faísca',
   'Juca Curva', 'Mari Trilha', 'Téo Cascudo', 'Ana Duna', 'Vini Valeta', 'Rô Pedregulho', 'Dani Vau', 'Leo Cupim', 'Cris Buriti'];
 
-const VOZ_ALERTA = { crista: 'Crista!', salto: 'Salto!', areia: 'Cuidado, areia!', pedras: 'Pedras!', cuidado: 'Cuidado!' };
+const VOZ_ALERTA = { crista: 'Crista!', salto: 'Salto!', areia: 'Cuidado, areia!', pedras: 'Pedras!', cuidado: 'Cuidado!',
+  vau: 'Vau!', lama: 'Lama!', ponte: 'Ponte!' };
 const NUM = ['', 'um', 'dois', 'três', 'quatro', 'cinco', 'seis'];
 
 export class Race {
@@ -35,6 +36,9 @@ export class Race {
     this.afterFinish = 0;
     this.bg = { sky: 0, hill: 0, tree: 0 };
     this.particles = [];
+    this.drops = [];      // gotas/respingos na tela (saída do vau, rival na lama ou na água)
+    this.splatAcc = 0;
+    this.lastSoundSeg = -1;
     this.portrait = { name: 'neutro', until: 0, prio: 0 };
     this.note = null;
     this.noteShownAt = 0;
@@ -59,7 +63,8 @@ export class Race {
 
   makeField() {
     const rng = mulberry32(this.def.seed * 7 + 3);
-    const ref = this.track.length / (158 * KMH);
+    // ritmo de referência da geral (km/h médios); o Pantanal é mais lento por causa da lama e do vau
+    const ref = this.track.length / ((this.def.refKmh ?? 158) * KMH);
     const out = NOMES.map((nome, i) => ({ nome, tempo: ref * (0.93 + i * 0.024 + (rng() - 0.5) * 0.012), numero: 2 + i * 3 }));
     return out;
   }
@@ -115,7 +120,17 @@ export class Race {
       if (ev === 'pouso') { sfx.land(false); vibrate(40); }
       if (ev === 'pousoTorto') { sfx.land(true); this.react('assustado', 1, 4); vibrate(90); this.shakeT = 0.3; }
       if (ev === 'turbo') { sfx.turbo(); vibrate(60); }
+      if (ev === 'vauEntra') { sfx.splash(); vibrate(60); this.burst(this.def.colors.splash?.vau || '#D8ECF2', 26); }
+      if (ev === 'vauSai') this.addDrops(12, 'agua');
     }
+    for (const o of p.fled) o.flee0 = this.clock;
+    // sons ritmados: tábuas da ponte e lama
+    if (seg.index !== this.lastSoundSeg && p.speed > 5 * KMH) {
+      this.lastSoundSeg = seg.index;
+      if (p.surface === 'ponte' && seg.index % 6 === 0) sfx.plank();
+      if (p.surface === 'lama' && seg.index % 14 === 0) sfx.mud();
+    }
+    this.updateDrops(dt);
     if (p.turbo.time > 0) this.react('gritando', 0.1, 2);
     else if (p.drift) this.react('cerrado', 0.1, 1);
     if (this.dustVis > 0.2) this.react('suando', 0.1, 1);
@@ -160,7 +175,8 @@ export class Race {
     const rpm = clamp((p.kmh - lo * 0.7) / (hi - lo * 0.7), 0.05, 1.05);
     if (!this.opts.silent) engineUpdate(this.state === 'countdown' ? 0.25 + Math.max(0, Math.sin(this.clock * 9)) * 0.1 : rpm, p.speed / PHYS.vMax, {
       turbo: p.turbo.time > 0, offroad: p.offroad, drift: !!p.drift,
-      sand: p.surface === 'areia', surfaceNoise: { asfalto: 0.02, terra: 0.07, cascalho: 0.16, areia: 0.12 }[p.surface] ?? 0.08,
+      sand: p.surface === 'areia', mud: p.surface === 'lama', water: p.surface === 'vau', rain: !!this.def.rain,
+      surfaceNoise: { asfalto: 0.02, terra: 0.07, cascalho: 0.16, areia: 0.12, lama: 0.11, vau: 0.04, ponte: 0.05 }[p.surface] ?? 0.08,
     });
   }
 
@@ -172,7 +188,12 @@ export class Race {
     p.slip = false;
     for (const r of this.rivals) {
       const dz = r.z - p.worldZ;
-      if (dz > 0 && dz < 6500) dust = Math.max(dust, (1 - dz / 6500) * 0.6 * clamp(r.speed / (100 * KMH), 0.3, 1));
+      const rs = findSegment(this.track, r.z).surface;
+      if ((rs === 'lama' || rs === 'vau') && dz > 0 && dz < 4500) {
+        // na lama e no vau a "poeira" do rival vira respingos que sujam a tela
+        this.splatAcc += dt * (1 - dz / 4500) * 7;
+        while (this.splatAcc >= 1) { this.splatAcc -= 1; this.addDrops(1, rs === 'lama' ? 'lama' : 'agua'); }
+      } else if (dz > 0 && dz < 6500) dust = Math.max(dust, (1 - dz / 6500) * 0.6 * clamp(r.speed / (100 * KMH), 0.3, 1));
       if (dz > 120 && dz < 1700 && Math.abs(r.x - p.x) < 0.5) p.slip = true;
       // colisão: empurrão leve, nunca injusta
       if (Math.abs(dz) < 230 && Math.abs(r.x - p.x) < PHYS.carHalfW * 1.8 && !p.air) {
@@ -227,12 +248,16 @@ export class Race {
   updateParticles(dt) {
     const p = this.player;
     const sp = p.speed / PHYS.vMax;
-    const surf = { asfalto: 2, terra: 22, cascalho: 26, areia: 46 }[p.surface] ?? 20;
-    let rate = sp * surf + (p.drift ? 90 : 0) + (p.offroad ? 50 * sp : 0) + (p.turbo.time > 0 ? 15 : 0);
+    const wet = p.surface === 'lama' || p.surface === 'vau';
+    const surf = { asfalto: 2, terra: 22, cascalho: 26, areia: 46, lama: 34, vau: 60, ponte: 2 }[p.surface] ?? 20;
+    let rate = sp * surf * (this.def.rain && !wet ? 0.4 : 1) + (p.drift ? 90 : 0) + (p.offroad ? 50 * sp : 0) + (p.turbo.time > 0 ? 15 : 0);
     if (p.air) rate = 0;
     this.emitAcc = (this.emitAcc || 0) + rate * dt;
     const carW = PLAYER_CAR_W;
-    const color = shade(p.surface === 'areia' ? this.def.colors.areia[0] : p.surface === 'cascalho' ? this.def.colors.cascalho[0] : this.def.colors.dust, p.surface === 'areia' ? 0.86 : 0.92);
+    const c = this.def.colors;
+    // lama: respingos marrom-escuros; vau: spray branco-azulado; resto: poeira do piso
+    const color = p.surface === 'lama' ? (c.splash?.lama || '#4A3220') : p.surface === 'vau' ? (c.splash?.vau || '#D8ECF2')
+      : shade(p.surface === 'areia' ? c.areia[0] : p.surface === 'cascalho' ? c.cascalho[0] : c.dust, p.surface === 'areia' ? 0.86 : 0.92);
     while (this.emitAcc >= 1 && this.particles.length < 180) {
       this.emitAcc -= 1;
       const side = Math.random() < 0.5 ? -1 : 1;
@@ -240,9 +265,10 @@ export class Race {
       this.particles.push({
         x: side * carW * 0.36 + (Math.random() - 0.5) * 8,
         y: -4 - Math.random() * 4,
-        vx: (side * (25 + Math.random() * 70) + driftBias * 60),
-        vy: -(12 + Math.random() * 28),
-        r: 4 + Math.random() * 4,
+        vx: (side * (25 + Math.random() * 70) + driftBias * 60) * (wet ? 1.2 : 1),
+        vy: -(12 + Math.random() * 28) * (p.surface === 'vau' ? 2.6 : p.surface === 'lama' ? 1.7 : 1),
+        r: wet ? 2 + Math.random() * 2.5 : 4 + Math.random() * 4,
+        grow: wet ? 2 : 16, grav: wet ? 160 : 25,
         life: 0, max: 0.45 + Math.random() * 0.45,
         color,
       });
@@ -250,10 +276,71 @@ export class Race {
     for (const q of this.particles) {
       q.life += dt;
       q.x += q.vx * dt; q.y += q.vy * dt;
-      q.vy += 25 * dt; q.vx *= 0.97;
-      q.r += dt * 16;
+      q.vy += (q.grav ?? 25) * dt; q.vx *= 0.97;
+      q.r += dt * (q.grow ?? 16);
     }
     this.particles = this.particles.filter((q) => q.life < q.max);
+  }
+
+  /** Espirro forte (entrada no vau). */
+  burst(color, n) {
+    const carW = PLAYER_CAR_W;
+    for (let i = 0; i < n && this.particles.length < 200; i++) {
+      const side = Math.random() < 0.5 ? -1 : 1;
+      this.particles.push({
+        x: side * carW * (0.2 + Math.random() * 0.3), y: -6,
+        vx: side * (60 + Math.random() * 120), vy: -(90 + Math.random() * 110),
+        r: 2.5 + Math.random() * 3, grow: 3, grav: 260, life: 0, max: 0.5 + Math.random() * 0.4, color,
+      });
+    }
+  }
+
+  /** Gotas (água) ou respingos (lama) grudados na tela por ~1 s. */
+  addDrops(n, kind) {
+    for (let i = 0; i < n && this.drops.length < 40; i++) {
+      this.drops.push({ x: Math.random(), y: Math.random() * 0.85, r: kind === 'lama' ? 5 + Math.random() * 9 : 4 + Math.random() * 7,
+        life: 0, max: 0.9 + Math.random() * 0.6, kind, slide: Math.random() * 18 });
+    }
+  }
+  updateDrops(dt) {
+    for (const d of this.drops) { d.life += dt; d.y += (d.slide * dt) / H; }
+    this.drops = this.drops.filter((d) => d.life < d.max);
+  }
+  drawDrops(ctx, W) {
+    for (const d of this.drops) {
+      const a = 1 - d.life / d.max;
+      const x = d.x * W, y = d.y * H;
+      if (d.kind === 'lama') {
+        ctx.fillStyle = `rgba(74,50,32,${(0.8 * a).toFixed(3)})`;
+        ctx.beginPath(); ctx.arc(x, y, d.r, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(x + d.r * 0.8, y + d.r * 0.5, d.r * 0.45, 0, Math.PI * 2); ctx.fill();
+        ctx.fillRect(x - 1, y, 2, d.r * 1.6);
+      } else {
+        ctx.fillStyle = `rgba(210,232,255,${(0.28 * a).toFixed(3)})`;
+        ctx.beginPath(); ctx.arc(x, y, d.r, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = `rgba(255,255,255,${(0.5 * a).toFixed(3)})`; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.arc(x, y, d.r, Math.PI * 1.1, Math.PI * 1.6); ctx.stroke();
+      }
+    }
+  }
+
+  /** Chuva: gotas em diagonal desenhadas em código (menos gotas se o desempenho caiu). */
+  drawRain(ctx, W) {
+    const n = this.opts.perf.drawDist >= 300 ? 120 : 60;
+    const t = this.clock;
+    const sp = this.player.speed / PHYS.vMax;
+    ctx.strokeStyle = 'rgba(200,215,235,0.45)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let i = 0; i < n; i++) {
+      const sx = (i * 137.5) % 1, sy = (i * 61.8) % 1;
+      const v = 1 + (i % 4) * 0.18;
+      const x = ((sx * (W + 120) - t * 140 * v) % (W + 120) + W + 120) % (W + 120) - 60;
+      const y = ((sy * H + t * 520 * v) % H);
+      const len = 9 + sp * 10;
+      ctx.moveTo(x, y); ctx.lineTo(x - len * 0.35, y + len);
+    }
+    ctx.stroke();
   }
 
   // ------------------------------------------------------------------ desenho
@@ -298,7 +385,7 @@ export class Race {
     renderWorld(ctx, track, {
       z: p.z, x: p.x, W, drawDist: this.opts.perf.drawDist, bg: this.bg, time: this.clock,
       camLift: p.lift * 0.55, depth: this.depth,
-    }, { carDust: (cx, cy, dw) => this.drawRivalDust(ctx, cx, cy, dw) });
+    }, { carDust: (cx, cy, dw, car) => this.drawRivalDust(ctx, cx, cy, dw, car) });
 
     // CR7 do jogador: escala vertical achatada (o sprite foi desenhado com a câmera mais alta),
     // sem rotação nenhuma; só desloca na vertical no quique da batida e no salto.
@@ -320,6 +407,12 @@ export class Race {
     ctx.drawImage(img, Math.round(carX - CAR.anchor[0] * k), Math.round(carY - CAR.anchor[1] * k * CAR_FLAT), dw, dh);
     ctx.restore();
 
+    // chuva e gotas/respingos na tela
+    if (this.def.rain) {
+      ctx.fillStyle = 'rgba(20,30,48,0.14)'; ctx.fillRect(0, 0, W, H);
+      this.drawRain(ctx, W);
+    }
+    if (this.drops.length) this.drawDrops(ctx, W);
     // poeira de rival reduz a visibilidade
     if (this.dustVis > 0.02) {
       const g = ctx.createLinearGradient(0, 0, 0, H);
@@ -345,8 +438,10 @@ export class Race {
     ctx.globalAlpha = 1;
   }
 
-  drawRivalDust(ctx, cx, cy, dw) {
-    ctx.fillStyle = this.def.colors.dust;
+  drawRivalDust(ctx, cx, cy, dw, car) {
+    const rs = car?.rival ? findSegment(this.track, car.rival.z).surface : null;
+    const sp = this.def.colors.splash;
+    ctx.fillStyle = rs === 'lama' && sp ? sp.lama : rs === 'vau' && sp ? sp.vau : this.def.colors.dust;
     const t = this.clock;
     for (let i = 0; i < 5; i++) {
       const ph = (t * 1.7 + i * 0.37) % 1;
@@ -398,7 +493,8 @@ export function autoInput(race, skill = 1) {
   const p = race.player;
   const segs = race.track.segs;
   const s0 = p.segment.index;
-  const grip = PHYS.grip[p.surface] ?? 0.85;
+  const rainK = race.def.rain ? PHYS.rainGrip : 1;
+  const grip = (PHYS.grip[p.surface] ?? 0.85) * rainK;
   const sp = p.speed / PHYS.vMax;
   const centri = PHYS.centrifugal * (race.opts.easy ? 0.72 : 1) * (1 + (1 - grip) * 1.4);
   const steerRate = PHYS.steer * clamp(0.25 + sp * 1.1, 0, 1.15) * (0.72 + 0.28 * grip);
@@ -412,7 +508,7 @@ export function autoInput(race, skill = 1) {
   for (let i = 1; i < lookSegs; i++) {
     const s = segs[s0 + i];
     if (!s || !s.curve) continue;
-    const g2 = PHYS.grip[s.surface] ?? 0.85;
+    const g2 = (PHYS.grip[s.surface] ?? 0.85) * rainK;
     const c2 = PHYS.centrifugal * (1 + (1 - g2) * 1.4);
     const rate = PHYS.steer * 1.15 * (0.72 + 0.28 * g2);
     const spLim = Math.sqrt((0.85 * skill * rate) / (2 * Math.abs(s.curve) * c2));

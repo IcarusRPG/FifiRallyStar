@@ -2,6 +2,9 @@
 import { MAX_TURN_FRAME } from './config.js';
 export const IMG = {};
 export let CAR = null; // metadados do carro (manifest)
+const MUSIC = new Set(); // músicas que o pipeline gerou
+/** Música do mapa; se ela ainda não existe (ex.: Pantanal), usa a de Goiás provisoriamente. */
+export const musicFor = (name) => (MUSIC.has(name) ? name : 'goias');
 
 const CAR_FRAMES = [];
 for (let i = -7; i <= 7; i++) CAR_FRAMES.push(i === 0 ? 'turn0' : `turn${i > 0 ? '+' : ''}${i}`);
@@ -10,10 +13,13 @@ CAR_FRAMES.push('salto', 'drift-esq', 'drift-dir', 'danificado');
 export const OBJ_NAMES = {
   goias: ['eucalipto', 'ipe-amarelo', 'arvore-retorcida', 'cupinzeiro', 'mourao-cerca', 'placa-curva'],
   jalapao: ['buriti', 'capim-dourado', 'duna', 'pedra-arenito', 'mourao-madeira', 'placa-curva'],
+  pantanal: ['piuva', 'caranda', 'tuiuiu', 'jacare', 'porteira', 'placa-curva', 'guarda-corpo'],
 };
+// imagens que podem não existir (o jogo usa um substituto)
+const OPTIONAL = new Set(['pantanal-guarda-corpo', 'ceu-pantanal-chuva']);
 export const PORTRAITS = ['neutro', 'sorrindo', 'cerrado', 'assustado', 'rindo', 'gritando', 'suando', 'piscadela'];
 const NOTES = ['esq1', 'esq2', 'esq3', 'esq4', 'esq5', 'esq6', 'dir1', 'dir2', 'dir3', 'dir4', 'dir5', 'dir6'];
-const ALERTS = ['crista', 'salto', 'vado', 'pedras', 'cuidado'];
+const ALERTS = ['crista', 'salto', 'vau', 'pedras', 'cuidado', 'areia', 'lama', 'ponte'];
 const LELINHO = ['feliz', 'turbo', 'focado', 'assustado', 'piscada', 'comemorando'];
 
 function list() {
@@ -21,10 +27,11 @@ function list() {
     titulo: 'art/titulo.jpg', destaque: 'art/cr7-destaque.jpg', parque: 'art/parque.jpg',
     podio: 'art/podio.jpg', logo: 'art/logo.png',
   };
-  for (const r of ['goias', 'jalapao']) {
+  for (const r of Object.keys(OBJ_NAMES)) {
     for (const l of ['ceu', 'serra', 'vegetacao']) L[`${l}-${r}`] = `bg/${l}-${r}.png`;
     for (const o of OBJ_NAMES[r]) L[`${r}-${o}`] = `obj/${r}-${o}.png`;
   }
+  L['ceu-pantanal-chuva'] = 'bg/ceu-pantanal-chuva.png';
   for (const f of CAR_FRAMES) L[`car-${f}`] = `car/cr7-${f}.png`;
   for (const p of PORTRAITS) L[`retrato-${p}`] = `hud/lelinho-${p}.png`;
   for (const n of NOTES) L[`nota-${n}`] = `hud/nota-${n}.png`;
@@ -45,7 +52,9 @@ function loadImage(src) {
 export async function loadAll(onProgress) {
   const man = await fetch('assets/manifest.json').then((r) => r.json());
   CAR = man.car;
-  const entries = Object.entries(list());
+  for (const k of Object.keys(man.music || {})) MUSIC.add(k.replace(/\.mp3$/, ''));
+  // opcionais só entram se o pipeline gerou o arquivo
+  const entries = Object.entries(list()).filter(([k, rel]) => !OPTIONAL.has(k) || man.images[`img/${rel}`]);
   let done = 0;
   await Promise.all(entries.map(async ([k, rel]) => {
     IMG[k] = await loadImage(`assets/img/${rel}`);
@@ -121,7 +130,9 @@ function buildVariants() {
     RIVAL_FRAMES.push(fr);
   }
   // placa de curva aponta para a direita; versão espelhada para curvas à esquerda
-  for (const r of ['goias', 'jalapao']) IMG[`${r}-placa-curva-esq`] = flip(IMG[`${r}-placa-curva`]);
+  for (const r of Object.keys(OBJ_NAMES)) IMG[`${r}-placa-curva-esq`] = flip(IMG[`${r}-placa-curva`]);
+  // sem o guarda-corpo do Pantanal, a ponte usa os mourões do Jalapão
+  if (!IMG['pantanal-guarda-corpo']) IMG['pantanal-guarda-corpo'] = IMG['jalapao-mourao-madeira'];
 }
 
 export function carFrameName(turn) {

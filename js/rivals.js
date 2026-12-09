@@ -35,7 +35,11 @@ export class Rival {
     this.t += dt;
     const seg = findSegment(this.track, this.z);
     const c = Math.abs(seg.curve);
-    const target = this.vAvg * 1.07 * (1 - c * 0.03);
+    let target = this.vAvg * 1.07 * (1 - c * 0.03);
+    // lama e vau também seguram os rivais; na chuva eles andam um pouco menos
+    const lim = PHYS.surfMax[seg.surface];
+    if (lim) target = Math.min(target, lim * 0.92 * KMH);
+    if (this.track.def.rain) target *= 0.96;
     this.speed += clamp(target - this.speed, -PHYS.brake * dt * 0.5, PHYS.accel * dt * 0.6);
     this.z += this.speed * dt;
     const wob = Math.sin(this.t * 0.7 + this.i * 2) * 0.12;

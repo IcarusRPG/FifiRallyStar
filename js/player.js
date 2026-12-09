@@ -24,6 +24,7 @@ export class Player {
     this.jumpsDone = new Set();
     this.surface = 'terra';
     this.autoBraking = false;
+    this.fled = [];           // bichos que fugiram neste quadro (o desenho anima a fuga)
   }
 
   get kmh() { return this.speed / KMH; }
@@ -32,9 +33,16 @@ export class Player {
 
   update(dt, inp, canControl) {
     this.events.length = 0;
+    this.fled.length = 0;
     const seg = this.segment;
+    // vau: tranco na entrada e gotas na tela na saída
+    if (seg.surface === 'vau' && this.surface !== 'vau' && !this.air) {
+      if (this.kmh > PHYS.vauEntryKmh) { this.speed *= 1 - PHYS.vauEntryLoss; this.shake = 0.3; }
+      this.events.push('vauEntra');
+    }
+    if (seg.surface !== 'vau' && this.surface === 'vau') this.events.push('vauSai');
     this.surface = seg.surface;
-    const grip = PHYS.grip[seg.surface] ?? 0.85;
+    const grip = (PHYS.grip[seg.surface] ?? 0.85) * (this.track.def.rain ? PHYS.rainGrip : 1);
     const sp = this.speed / PHYS.vMax;
     const easy = this.opts.easy;
 
@@ -69,6 +77,8 @@ export class Player {
     if (this.slip) vmax *= PHYS.slipstream;
     if (this.offroad) vmax = Math.min(vmax, PHYS.vOffroad);
     if (Math.abs(this.x) >= PHYS.xLimit) vmax = Math.min(vmax, PHYS.vOffroad * 0.6);
+    const surfMax = PHYS.surfMax[seg.surface];
+    if (surfMax) vmax = Math.min(vmax, (turboOn ? PHYS.surfTurbo[seg.surface] : surfMax) * KMH);
 
     // câmbio
     let gearK = 1;
@@ -96,12 +106,19 @@ export class Player {
       } else {
         this.speed -= PHYS.coast * dt;
       }
-      if (this.speed > vmax) this.speed = Math.max(vmax, this.speed - (this.offroad ? PHYS.offroadDecel : PHYS.coast * 1.6) * dt);
+      if (this.speed > vmax) this.speed = Math.max(vmax, this.speed - (this.offroad ? PHYS.offroadDecel : surfMax ? PHYS.offroadDecel * 0.6 : PHYS.coast * 1.6) * dt);
     } else {
       this.speed -= PHYS.coast * 0.3 * dt;
     }
     this.speed = clamp(this.speed, 0, PHYS.vTurbo);
     this.x = clamp(this.x, -PHYS.xLimit, PHYS.xLimit);
+    // ponte: sair da pista é bater no guarda-corpo
+    if (seg.surface === 'ponte' && !this.air && Math.abs(this.x) > 0.98) {
+      const sgn = Math.sign(this.x);
+      if (this.crashCd <= 0) this.crash(sgn * 2);
+      this.x = sgn * 0.9;
+      this.offroad = false;
+    }
 
     // avanço
     const prevSeg = this.segment.index;
@@ -140,6 +157,7 @@ export class Player {
         for (const o of s.sprites) {
           if (o.hit > 0 && Math.abs(this.x - o.x) < PHYS.carHalfW + o.hit) {
             this.crash(o.x);
+            if (o.animal) { o.hit = 0; this.fled.push(o); } // o bicho sai correndo/voando
             break;
           }
         }

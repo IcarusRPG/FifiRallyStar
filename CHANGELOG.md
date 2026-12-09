@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.1.0 — 2026-12-09 (v1.1 — Mapa Pantanal)
+
+- [x] **Inventário:** 9 imagens novas abertas e descritas em `docs/assets.md`. Faltaram `VegetaçãoPantanal.png` (obrigatório), `ObjetoPantanal07.png` (guarda-corpo) e a música do Pantanal.
+- [x] **Assets:** objetos, céus e serra do Pantanal no pipeline; **remoção reforçada do azul** (pixels de azul dominante ligados ao fundo) aplicada também a Goiás e Jalapão, que perderam as sombras azuis embaixo dos objetos; vãos da porteira transparentes; vegetação provisória montada pelo pipeline; ícones VAU, LAMA, PONTE e AREIA.
+- [x] **Pisos novos:** lama (aderência 0,55, até 150 km/h, respingos e som abafado), vau (0,60, até 100 km/h, tranco na entrada, spray, gotas na tela, brilho na água, som de água) e ponte de madeira (0,95, tábuas ritmadas, guarda-corpos, água dos lados, batida ao sair da pista). Turbo limitado na lama (220) e no vau (130). Notas e voz "Vau!", "Lama!", "Ponte!".
+- [x] **Traçado do Pantanal:** largada na lama com porteiras, curvas entre carandás e piúvas, vau em reta, reta das piúvas, ponte longa, S na lama com placas, vau em curva Esquerda 4, trecho de tuiuiús e jacarés (que fogem sem dano), Direita 2 com porteiras na saída e chegada. 3 estrelas: saída da ponte, dentro do segundo vau e no trecho dos bichos. Rivais seguram o ritmo na lama e no vau e jogam respingos na tela.
+- [x] **Pantanal — Chuva:** especial separada com ranking e fantasma próprios, liberada depois do Pantanal; gotas em diagonal (menos gotas se o desempenho cair), aderência −10%, poças brilhando, som de chuva, névoa mais perto e cores ~15% mais escuras.
+- [x] **Integração:** Pantanal e Chuva acesos no mapa do Brasil, liberação em cadeia (Goiás → Jalapão → Pantanal → Chuva, inclusive para quem já tinha progresso salvo), ranking com 4 abas, música provisória `goias.mp3`, README atualizado.
+- [x] **Testes:** ritmo bom 2:30 no Pantanal e 2:30 na chuva (2º na geral, 3 rivais passados, 0 batidas); Goiás e Jalapão com os mesmos tempos de antes; 0 erros no console; 60 fps e ~2 ms por quadro no perfil de celular.
+
 ## 1.0.1 — 2026-12-09
 
 - Câmera da estrada mais alta (altura 1600, horizonte a 38% da tela): a estrada é vista de cima, no mesmo ângulo do sprite do CR7, que não parece mais empinar.
