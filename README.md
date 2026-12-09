@@ -6,7 +6,7 @@ Jogo de rally arcade da **Fifi Rally Team**, inspirado nos clássicos de corrida
 - **Carro:** Century CR7 roxo, nº 321, com as marcas CashCash e bcj
 - **Versão 1:** 2 especiais, **Goiás (Cerrado)** e **Jalapão**. O Jalapão é liberado depois de completar Goiás.
 
-**Jogar:** https://icarusrpg.github.io/FifiRallyStar/
+**Jogar:** https://game.icarusrpg.com.br/FifiRallyStar/
 
 ## Como jogar
 
