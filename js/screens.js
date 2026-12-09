@@ -8,7 +8,7 @@ import { playMusic, sfx, setVolumes, unlockAudio, hasVoice } from './audio.js';
 import { options, progress, setOption, recordFinish, saveGhost, lastInitials, setLastInitials } from './save.js';
 import { enviarTempo, buscarTop10, entraNoTop10 } from './ranking.js';
 import { Race, autoInput } from './race.js';
-import { drawHud, drawTouch, layoutTouch, text, panel, fmtTime, drawStarIcon, FONT } from './hud.js';
+import { drawHud, drawTouch, layoutTouch, pauseButton, text, panel, fmtTime, drawStarIcon, FONT } from './hud.js';
 
 // ------------------------------------------------------------------ utilidades de desenho
 function cover(ctx, img, W, dim = 0) {
@@ -395,8 +395,13 @@ export function createScreens(app) {
       if (input.isTouch || app.touchDevice) {
         const o = options();
         input.touchButtons = layoutTouch(W, app.safe, app.cssScale, { tilt: o.touchMode === 'inclinacao', autoAccel: o.autoAccel });
-        drawTouch(ctx, input.touchButtons, this.race);
-      } else input.touchButtons = [];
+      } else {
+        // computador: só o botão de pausa, clicável com o mouse
+        input.touchButtons = [pauseButton(W)];
+      }
+      // durante a pausa e depois da chegada o botão some (os toques vão para o menu)
+      if (this.paused || this.race.state === 'finished') input.touchButtons = [];
+      drawTouch(ctx, input.touchButtons, this.race);
       if (this.paused) {
         ctx.fillStyle = 'rgba(20,8,24,0.7)'; ctx.fillRect(0, 0, W, H);
         text(ctx, 'PAUSA', W / 2, 74, { size: 18, align: 'center', color: P.dourado, outline: 6 });

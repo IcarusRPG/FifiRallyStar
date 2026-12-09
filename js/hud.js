@@ -210,14 +210,19 @@ export function layoutTouch(W, safe, cssScale, opts) {
   btns.push({ id: 'freio', x: R, y: by, r, label: 'FREIO' });
   btns.push({ id: 'turbo', x: R - r * 0.6, y: by - r * 2 - 10, r: r * 0.85, label: 'TURBO' });
   if (!opts.autoAccel) btns.push({ id: 'acel', x: R - r * 2 - 14, y: by, r, label: 'ACEL' });
-  btns.push({ id: 'pausa', x: W / 2 + 56 + 22, y: 22, r: 14, label: 'II' });
+  btns.push(pauseButton(W));
   return btns;
+}
+
+/** Botão de pausa ao lado do painel do navegador (toque, mouse e celular). */
+export function pauseButton(W) {
+  return { id: 'pausa', x: W / 2 + 56 + 22, y: 22, r: 14, label: 'II' };
 }
 
 export function drawTouch(ctx, btns, race) {
   for (const b of btns) {
     const held = input.touchHeld.has(b.id);
-    ctx.globalAlpha = held ? 0.75 : 0.42;
+    ctx.globalAlpha = b.id === 'pausa' ? (held ? 1 : 0.88) : held ? 0.75 : 0.42;
     ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
     ctx.fillStyle = b.id === 'turbo' ? '#B8862A' : b.id === 'freio' ? '#7A2A2A' : P.roxo;
     ctx.fill();
@@ -234,8 +239,15 @@ export function drawTouch(ctx, btns, race) {
     } else if (b.id === 'turbo') {
       drawStarIcon(ctx, b.x, b.y - 4, b.r * 0.38, race ? race.player.turbo.charges > 0 : true);
       text(ctx, 'TURBO', b.x, b.y + b.r * 0.42, { size: 5, align: 'center', base: 'middle', shadow: false });
+    } else if (b.id === 'pausa') {
+      // duas barras verticais (ícone de pausa)
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = '#FFF6EC';
+      const bw = Math.max(2, b.r * 0.22), bh = b.r * 0.9;
+      ctx.fillRect(Math.round(b.x - bw * 1.6), Math.round(b.y - bh / 2), Math.round(bw), Math.round(bh));
+      ctx.fillRect(Math.round(b.x + bw * 0.6), Math.round(b.y - bh / 2), Math.round(bw), Math.round(bh));
     } else {
-      text(ctx, b.label, b.x, b.y, { size: b.id === 'pausa' ? 6 : 6, align: 'center', base: 'middle', shadow: false });
+      text(ctx, b.label, b.x, b.y, { size: 6, align: 'center', base: 'middle', shadow: false });
     }
   }
   ctx.globalAlpha = 1;
