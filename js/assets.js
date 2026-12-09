@@ -1,4 +1,5 @@
 // Carregamento de imagens e preparação de variantes (rivais com outra cor, placas espelhadas).
+import { MAX_TURN_FRAME } from './config.js';
 export const IMG = {};
 export let CAR = null; // metadados do carro (manifest)
 
@@ -124,6 +125,6 @@ function buildVariants() {
 }
 
 export function carFrameName(turn) {
-  const t = Math.max(-7, Math.min(7, Math.round(turn)));
+  const t = Math.max(-MAX_TURN_FRAME, Math.min(MAX_TURN_FRAME, Math.round(turn)));
   return t === 0 ? 'turn0' : `turn${t > 0 ? '+' : ''}${t}`;
 }

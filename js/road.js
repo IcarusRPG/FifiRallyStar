@@ -1,10 +1,9 @@
-﻿// Estrada pseudo-3D: construção do traçado em segmentos e desenho (fundo, pista e objetos).
-import { H, ROAD, PHYS } from './config.js';
+// Estrada pseudo-3D: construção do traçado em segmentos e desenho (fundo, pista e objetos).
+import { H, ROAD, PHYS, CAR_FLAT } from './config.js';
 import { IMG } from './assets.js';
 import { OBJECTS } from './tracks.js';
 
 const { segLen, halfWidth: RW, rumbleLen, camDepth, projX } = ROAD;
-const projY = H / 2;
 
 // ------------------------------------------------------------- utilidades
 export function mulberry32(a) {
@@ -178,7 +177,7 @@ function project(p, camX, camY, camZ, W, depth) {
   p.camera.z = (p.world.z || 0) - camZ;
   p.screen.scale = depth / p.camera.z;
   p.screen.x = W / 2 + p.screen.scale * p.camera.x * projX;
-  p.screen.y = projY - p.screen.scale * p.camera.y * projY;
+  p.screen.y = ROAD.horizon - p.screen.scale * p.camera.y * ROAD.projY;
   p.screen.w = p.screen.scale * RW * projX;
 }
 
@@ -211,7 +210,7 @@ export function renderWorld(ctx, track, view, sprites3d) {
   const ppct = ((view.z + ROAD.playerZ) % segLen) / segLen;
   const playerY = lerp(pseg.p1.world.y, pseg.p2.world.y, ppct);
   const camY = playerY + ROAD.camHeight + (view.camLift || 0);
-  const hz = projY; // horizonte em terreno plano
+  const hz = ROAD.horizon; // horizonte em terreno plano
 
   // céu, serra e vegetação (parallax)
   const yOff = clamp(-playerY * 0.0025, -30, 30);
@@ -281,12 +280,12 @@ export function renderWorld(ctx, track, view, sprites3d) {
   return { playerY, camY };
 }
 
-function drawClipped(ctx, img, dx, dy, dw, dh, clipY, flip, alpha = 1) {
+function drawClipped(ctx, img, dx, dy, dw, dh, clipY, flip, alpha = 1, pixel = false) {
   if (dw < 0.6 || dh < 0.6) return;
   const clipH = clipY ? Math.max(0, dy + dh - clipY) : 0;
   if (clipH >= dh) return;
   const sh = img.height - (img.height * clipH) / dh;
-  const smooth = dw < img.width * 0.9; // diminuindo: suaviza; aumentando: pixel nítido
+  const smooth = !pixel && dw < img.width * 0.9; // objetos diminuindo: suaviza; carros: sempre pixel nítido
   ctx.imageSmoothingEnabled = smooth;
   if (alpha < 1) ctx.globalAlpha = alpha;
   if (flip) {
@@ -321,10 +320,10 @@ function drawSegmentSprites(ctx, seg, view, extra, W) {
     const cy = lerp(p1.y, p2.y, pct);
     const img = car.img;
     const dw = car.worldW * s * projX;
-    const dh = dw * img.height / img.width;
+    const dh = (dw * img.height / img.width) * CAR_FLAT;
     const anc = car.anchor;
     const k = dw / img.width;
-    drawClipped(ctx, img, cx - anc[0] * k, cy - anc[1] * k - (car.lift || 0) * s * projX, dw, dh, seg.clip, false, car.alpha ?? 1);
+    drawClipped(ctx, img, cx - anc[0] * k, cy - anc[1] * k * CAR_FLAT - (car.lift || 0) * s * projX, dw, dh, seg.clip, false, car.alpha ?? 1, true);
     if (car.dust && dw > 4) extra?.carDust?.(cx, cy, dw, car);
   }
 }

@@ -336,6 +336,7 @@ export function createScreens(app) {
       this.race = new Race(this.map, {
         manual: o.gearbox === 'manual' && !app.touchDevice,
         easy: o.difficulty === 'facil',
+        touch: app.touchDevice || input.isTouch,
         voice: o.voice,
         perf: app.perf,
         best: progress().best[this.map],

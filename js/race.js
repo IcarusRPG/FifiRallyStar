@@ -1,5 +1,5 @@
-﻿// Uma especial: estrada, CR7, rivais, fantasma, navegador, estrelas, partículas e cronômetro.
-import { H, ROAD, PHYS, KMH, CAR_WORLD_W, GEARS } from './config.js';
+// Uma especial: estrada, CR7, rivais, fantasma, navegador, estrelas, partículas e cronômetro.
+import { H, ROAD, PHYS, KMH, CAR_WORLD_W, GEARS, setCarBase, CAR_FLAT, MAX_TURN_FRAME } from './config.js';
 import { IMG, CAR, RIVAL_FRAMES, carFrameName } from './assets.js';
 import { TRACKS } from './tracks.js';
 import { buildTrack, renderWorld, findSegment, mulberry32, clamp, lerp } from './road.js';
@@ -10,7 +10,7 @@ import { sfx, say, engineStart, engineUpdate, engineStop } from './audio.js';
 
 const PLAYER_SCALE = ROAD.camDepth / ROAD.playerZ;
 export const PLAYER_CAR_W = CAR_WORLD_W * PLAYER_SCALE * ROAD.projX;
-const CAR_BASE_Y = H / 2 + PLAYER_SCALE * ROAD.camHeight * (H / 2);
+
 
 const NOMES = ['Bia Serrana', 'Zé do Pó', 'Lu Ventania', 'Caio Barro', 'Nina Atalho', 'Beto Rampa', 'Gabi Faísca',
   'Juca Curva', 'Mari Trilha', 'Téo Cascudo', 'Ana Duna', 'Vini Valeta', 'Rô Pedregulho', 'Dani Vau', 'Leo Cupim', 'Cris Buriti'];
@@ -52,6 +52,8 @@ export class Race {
     this.livePos = null;
     this.done = false;
     this.depth = ROAD.camDepth;
+    // no celular o carro sobe um pouco, para ficar acima da faixa dos botões de toque
+    setCarBase(H * (opts.touch ? 0.9 : 0.94));
     if (!opts.silent) engineStart();
   }
 
@@ -261,7 +263,7 @@ export class Race {
     // rivais e fantasma nos segmentos visíveis
     const base = findSegment(track, p.z).index;
     for (let i = base; i < base + this.opts.perf.drawDist && i < track.segs.length; i++) track.segs[i].cars.length = 0;
-    const turnOf = (z) => clamp(findSegment(track, z).curve * 0.9, -7, 7);
+    const turnOf = (z) => clamp(findSegment(track, z).curve * 0.9, -MAX_TURN_FRAME, MAX_TURN_FRAME);
     for (const r of this.rivals) {
       if (r.finished) continue;
       const s = findSegment(track, r.z);
@@ -298,24 +300,24 @@ export class Race {
       camLift: p.lift * 0.55, depth: this.depth,
     }, { carDust: (cx, cy, dw) => this.drawRivalDust(ctx, cx, cy, dw) });
 
-    // CR7 do jogador
-    const img = IMG[`car-${p.frameName()}`];
+    // CR7 do jogador: escala vertical achatada (o sprite foi desenhado com a câmera mais alta),
+    // sem rotação nenhuma; só desloca na vertical no quique da batida e no salto.
+    const baseY = ROAD.carBaseY;
+    const frame = p.frameName();
+    const img = IMG[`car-${frame}`];
     const k = PLAYER_CAR_W / CAR.body_w;
-    const dw = img.width * k, dh = img.height * k;
+    const dw = img.width * k, dh = img.height * k * CAR_FLAT;
     const bounce = p.bounce > 0 ? Math.sin((p.bounce / 0.45) * Math.PI) * 10 : 0;
-    const vib = p.speed > 10 ? Math.sin(this.clock * 30) * 0.6 : 0;
+    const vib = p.speed > 10 ? Math.sin(this.clock * 30) * 0.5 : 0; // trepidação de < 1 px
     const lift = p.lift * PLAYER_SCALE * ROAD.projX * 0.45;
-    const carX = W / 2, carY = CAR_BASE_Y - bounce - lift + vib;
-    // sombra
-    ctx.fillStyle = 'rgba(0,0,0,0.28)';
-    ctx.beginPath();
-    ctx.ellipse(carX, CAR_BASE_Y - 2, PLAYER_CAR_W * 0.5 * (1 - lift / 160), 6, 0, 0, Math.PI * 2);
-    ctx.fill();
+    const carX = W / 2, carY = baseY - bounce - lift + vib;
+    // sombra de corpo inteiro (antes do carro), fica no chão durante o salto
+    const turnShift = frame.startsWith('turn') ? (Math.round(p.turn) / 7) : frame === 'drift-esq' ? -0.6 : frame === 'drift-dir' ? 0.6 : 0;
+    drawCarShadow(ctx, carX, baseY, PLAYER_CAR_W, CAR.anchor[1] * k * CAR_FLAT, turnShift, lift);
     // poeira atrás do carro (antes do carro: fica por baixo)
-    this.drawParticles(ctx, carX, CAR_BASE_Y);
-    ctx.imageSmoothingEnabled = dw < img.width;
-    ctx.drawImage(img, carX - CAR.anchor[0] * k, carY - CAR.anchor[1] * k, dw, dh);
-    ctx.imageSmoothingEnabled = false;
+    this.drawParticles(ctx, carX, baseY);
+    ctx.imageSmoothingEnabled = false; // sem suavizar os pixels
+    ctx.drawImage(img, Math.round(carX - CAR.anchor[0] * k), Math.round(carY - CAR.anchor[1] * k * CAR_FLAT), dw, dh);
     ctx.restore();
 
     // poeira de rival reduz a visibilidade
@@ -440,6 +442,41 @@ export function simulateRace(mapId, skill = 1, maxT = 600) {
   const res = r.result();
   return { tempo: r.finishTime, posicao: res.posicao, crashes, jumps, estrelas: r.starsGot.filter(Boolean).length,
     passados: r.rivals.filter((x) => x.passed).length, segs: r.track.finishSeg - r.track.startSeg };
+}
+
+/** Sombra de corpo inteiro: trapézio de cantos arredondados, base na linha dos pneus traseiros,
+ *  sobe até ~45% da altura do sprite (onde ficam as rodas dianteiras), ~10% mais estreito em cima.
+ *  Nas curvas o topo vai para o lado da frente do carro. */
+function drawCarShadow(ctx, cx, baseY, carW, spriteH, turn, lift) {
+  const s = Math.max(0.55, 1 - lift / 140);
+  const wb = carW * 0.98 * s, wt = wb * 0.9;
+  const h = spriteH * 0.45 * s;
+  const shift = turn * carW * 0.22;
+  const yb = baseY + 1, yt = baseY + 1 - h;
+  const r = Math.min(8, h * 0.25);
+  const px = ctx.getTransform().a || 1;
+  ctx.save();
+  // sombra desfocada: desenha a forma fora da tela e projeta só o borrão (funciona em todos os navegadores)
+  const off = 4000;
+  ctx.shadowColor = `rgba(0,0,0,${0.35 * (lift > 0 ? 0.8 : 1)})`;
+  ctx.shadowBlur = 5 * px;
+  ctx.shadowOffsetX = off * px;
+  ctx.fillStyle = '#000';
+  ctx.beginPath();
+  const x0 = cx - wb / 2 - off, x1 = cx + wb / 2 - off;
+  const x2 = cx + shift + wt / 2 - off, x3 = cx + shift - wt / 2 - off;
+  ctx.moveTo(x0 + r, yb);
+  ctx.lineTo(x1 - r, yb);
+  ctx.quadraticCurveTo(x1, yb, x1 - r * 0.2, yb - r);
+  ctx.lineTo(x2, yt + r);
+  ctx.quadraticCurveTo(x2, yt, x2 - r, yt);
+  ctx.lineTo(x3 + r, yt);
+  ctx.quadraticCurveTo(x3, yt, x3, yt + r);
+  ctx.lineTo(x0 + r * 0.2, yb - r);
+  ctx.quadraticCurveTo(x0, yb, x0 + r, yb);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
 }
 
 function shade(hex, k) {

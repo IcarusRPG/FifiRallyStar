@@ -1,7 +1,7 @@
 // Constantes do jogo: nome, tela lógica, estrada e física.
 export const GAME_TITLE = 'Fifi Rally Rush';
 export const GAME_SUBTITLE = 'Rota 321';
-export const VERSION = '1.0.0';
+export const VERSION = '1.0.1';
 
 // Tela lógica 16:9 com altura fixa; a largura cresce até 780 em telas mais largas.
 export const H = 360;
@@ -19,14 +19,31 @@ export const ROAD = {
   segLen: 200,        // comprimento de cada segmento
   halfWidth: 750,     // meia largura da pista (unidades do mundo)
   rumbleLen: 3,       // faixas claras/escuras a cada 3 segmentos
-  camHeight: 1000,
-  fov: 100,
+  camHeight: 1600,    // câmera alta: a estrada é vista de cima, no mesmo ângulo do sprite do CR7
   drawDist: 300,      // segmentos desenhados (reduz sozinho se o fps cair)
   projX: 320,         // escala de projeção fixa (tela mais larga = mais cenário)
+  horizon: H * 0.38,  // horizonte em terreno plano (~38% da altura, como nos clássicos de 16 bits)
+  carPx: 112,         // largura do CR7 na tela (pixels lógicos)
+  // "inclinação" da câmera: quanto o chão perto do carro aparece achatado. É definida pelo campo de
+  // visão (camDepth × projX); menor = mais de cima. 235 ≈ fov 107°.
+  lens: 235,
 };
-ROAD.camDepth = 1 / Math.tan((ROAD.fov / 2) * Math.PI / 180);
-// o carro fica um pouco à frente da câmera, com as rodas ~16 px acima da borda de baixo
-ROAD.playerZ = ROAD.camHeight * ROAD.camDepth * 1.1;
+{
+  const q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null;
+  if (q?.get('lente')) ROAD.lens = Number(q.get('lente'));
+  if (q?.get('camh')) ROAD.camHeight = Number(q.get('camh'));
+}
+ROAD.camDepth = ROAD.lens / ROAD.projX;
+ROAD.fov = (2 * Math.atan(1 / ROAD.camDepth) * 180) / Math.PI;
+// o carro fica à distância em que sua largura no mundo vira `carPx` na tela
+ROAD.playerZ = (400 * ROAD.lens) / ROAD.carPx;
+
+/** Base das rodas do CR7 na tela; a escala vertical da projeção se ajusta para o chão bater nela. */
+export function setCarBase(y) {
+  ROAD.carBaseY = y;
+  ROAD.projY = ((y - ROAD.horizon) * ROAD.playerZ) / (ROAD.camDepth * ROAD.camHeight);
+}
+setCarBase(H * 0.94); // ~6% acima da borda de baixo
 
 // Física (arcade). Velocidade interna em unidades/s; 1 km/h = 60 un/s.
 export const KMH = 60;
@@ -55,3 +72,7 @@ export const PHYS = {
 export const GEARS = [52, 88, 118, 146, 168, 185.4];
 
 export const CAR_WORLD_W = 400; // largura do CR7 no mundo
+// ângulo máximo do sprite nas curvas: o último (±7) gira demais e parece empinar, então para no penúltimo
+export const MAX_TURN_FRAME = 6;
+// fator vertical dos sprites de carro (mostra menos teto; mesmo valor em todos os quadros)
+export const CAR_FLAT = 0.87;

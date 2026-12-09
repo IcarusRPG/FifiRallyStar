@@ -1,5 +1,5 @@
 // Física arcade do CR7.
-import { ROAD, PHYS, KMH, GEARS } from './config.js';
+import { ROAD, PHYS, KMH, GEARS, MAX_TURN_FRAME } from './config.js';
 import { findSegment, clamp } from './road.js';
 
 export class Player {
@@ -153,8 +153,8 @@ export class Player {
     if (!this.air && this.kmh > PHYS.driftMinKmh && Math.abs(seg.curve) >= 3 && Math.abs(steer) > 0.5 && Math.sign(steer) === curveDir) {
       this.drift = curveDir;
     }
-    const target = this.air ? 0 : steer * 5.5 + seg.curve * 0.35 * sp;
-    this.turn += (clamp(target, -7, 7) - this.turn) * Math.min(1, dt * 9);
+    const target = this.air ? 0 : steer * 4.6 + seg.curve * 0.35 * sp;
+    this.turn += (clamp(target, -MAX_TURN_FRAME, MAX_TURN_FRAME) - this.turn) * Math.min(1, dt * 9);
     if (this.shake > 0) this.shake = Math.max(0, this.shake - dt);
     this.steerInput = steer;
   }
@@ -185,7 +185,7 @@ export class Player {
     if (this.bounce > 0.2) return 'danificado';
     if (this.drift < 0) return 'drift-esq';
     if (this.drift > 0) return 'drift-dir';
-    const t = Math.max(-7, Math.min(7, Math.round(this.turn)));
+    const t = Math.max(-MAX_TURN_FRAME, Math.min(MAX_TURN_FRAME, Math.round(this.turn)));
     return t === 0 ? 'turn0' : `turn${t > 0 ? '+' : ''}${t}`;
   }
 }

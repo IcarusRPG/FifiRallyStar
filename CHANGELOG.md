@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.1 — 2026-12-09
+
+- Câmera da estrada mais alta (altura 1600, horizonte a 38% da tela): a estrada é vista de cima, no mesmo ângulo do sprite do CR7, que não parece mais empinar.
+- Carro com a base a 6% da borda de baixo (10% no celular, acima dos botões).
+- Sprites de carro achatados para 0,87 na vertical, sem suavizar os pixels (jogador, rivais e fantasma).
+- Sombra de corpo inteiro (trapézio arredondado, opacidade 0,35, borda suave), que acompanha a frente do carro nas curvas.
+- Curva máxima limitada ao penúltimo ângulo do sprite.
+- tools/car-shots.mjs e tools/car-panel.py: capturas em zoom do carro para comparar antes e depois.
+
 ## 1.0.0 — 2026-12-09 (Versão 1)
 
 - [x] **Fase 1 — Inventário e análise visual:** os 27 arquivos de imagem e 4 músicas foram abertos e descritos em `docs/assets.md`, incluindo a ordem dos 15 ângulos do CR7, os 4 quadros especiais, os elementos da folha de HUD e o uso da pasta `Capa`.
