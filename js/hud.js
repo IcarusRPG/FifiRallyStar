@@ -214,6 +214,53 @@ export function layoutTouch(W, safe, cssScale, opts) {
   return btns;
 }
 
+/**
+ * Legenda de controles no canto inferior esquerdo (computador e controle).
+ * As teclas acendem enquanto estão apertadas. Câmbio só aparece no manual.
+ */
+export function drawControls(ctx, race, safe, { pad, manual }) {
+  const pl = race.player;
+  const rows = pad
+    ? [
+        [['A', 'RT'], 'ACELERAR', input.accel > 0],
+        [['B', 'LT'], 'FREAR', input.brake > 0],
+        [['◀', '▶'], 'VIRAR', input.steer !== 0],
+        [['Y'], 'TURBO', pl.turbo.time > 0],
+        manual && [['LB', 'RB'], 'MARCHA – / +', false],
+        [['START'], 'PAUSA', false],
+      ]
+    : [
+        [['↑', 'X'], 'ACELERAR', input.accel > 0],
+        [['↓', 'Z'], 'FREAR', input.brake > 0],
+        [['←', '→'], 'VIRAR', input.steer !== 0],
+        [['ESPAÇO'], 'TURBO', pl.turbo.time > 0],
+        manual && [['A', 'S'], 'MARCHA – / +', false],
+        [['ESC', 'P'], 'PAUSA', false],
+      ];
+  const list = rows.filter(Boolean);
+  const rh = 13, x0 = 8 + safe.left, y0 = H - 8 - safe.bottom - list.length * rh;
+  ctx.save();
+  ctx.globalAlpha = 0.82;
+  ctx.fillStyle = 'rgba(20,8,24,0.62)';
+  ctx.beginPath(); ctx.roundRect(x0 - 4, y0 - 4, 122, list.length * rh + 6, 4); ctx.fill();
+  ctx.globalAlpha = 1;
+  list.forEach(([caps, label, on], i) => {
+    const y = y0 + i * rh;
+    let x = x0;
+    for (const c of caps) {
+      ctx.font = `5px ${FONT}`;
+      const w = Math.max(11, Math.ceil(ctx.measureText(c).width) + 6);
+      ctx.fillStyle = on ? P.dourado : '#FFF6EC';
+      ctx.beginPath(); ctx.roundRect(x, y, w, 10, 2); ctx.fill();
+      ctx.fillStyle = 'rgba(20,8,24,0.35)'; ctx.fillRect(x + 1, y + 8, w - 2, 2);
+      text(ctx, c, x + w / 2, y + 5, { size: 5, align: 'center', base: 'middle', color: P.escuro, shadow: false });
+      x += w + 2;
+    }
+    text(ctx, label, Math.max(x + 3, x0 + 46), y + 5, { size: 5, base: 'middle', color: on ? P.dourado : '#E8C8F0' });
+  });
+  ctx.restore();
+}
+
 /** Botão de pausa ao lado do painel do navegador (toque, mouse e celular). */
 export function pauseButton(W) {
   return { id: 'pausa', x: W / 2 + 56 + 22, y: 22, r: 14, label: 'II' };

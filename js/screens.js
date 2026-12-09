@@ -8,7 +8,7 @@ import { playMusic, sfx, setVolumes, unlockAudio, hasVoice } from './audio.js';
 import { options, progress, setOption, recordFinish, saveGhost, lastInitials, setLastInitials } from './save.js';
 import { enviarTempo, buscarTop10, entraNoTop10 } from './ranking.js';
 import { Race, autoInput } from './race.js';
-import { drawHud, drawTouch, layoutTouch, pauseButton, text, panel, fmtTime, drawStarIcon, FONT } from './hud.js';
+import { drawHud, drawTouch, drawControls, layoutTouch, pauseButton, text, panel, fmtTime, drawStarIcon, FONT } from './hud.js';
 
 // ------------------------------------------------------------------ utilidades de desenho
 function cover(ctx, img, W, dim = 0) {
@@ -398,6 +398,9 @@ export function createScreens(app) {
       } else {
         // computador: só o botão de pausa, clicável com o mouse
         input.touchButtons = [pauseButton(W)];
+        if (options().controlsHint && this.race.state !== 'finished' && !this.paused) {
+          drawControls(ctx, this.race, app.safe, { pad: input.usingGamepad, manual: !!this.race.opts.manual });
+        }
       }
       // durante a pausa e depois da chegada o botão some (os toques vão para o menu)
       if (this.paused || this.race.state === 'finished') input.touchButtons = [];
@@ -601,6 +604,7 @@ export function createScreens(app) {
         { label: 'ACELERADOR', value: () => (o().autoAccel ? 'AUTOMÁTICO' : 'BOTÃO'), change: tog('autoAccel', true, false) },
         { label: 'CÂMBIO', value: () => (o().gearbox === 'auto' ? 'AUTOMÁTICO' : 'MANUAL'), change: tog('gearbox', 'auto', 'manual'), hidden: () => app.touchDevice },
         { label: 'DIFICULDADE', value: () => (o().difficulty === 'facil' ? 'FÁCIL' : 'NORMAL'), change: tog('difficulty', 'normal', 'facil') },
+        { label: 'LEGENDA DE CONTROLES', value: () => (o().controlsHint ? 'LIGADA' : 'DESLIGADA'), change: tog('controlsHint', true, false), hidden: () => app.touchDevice },
         { label: 'VOLTAR', action: () => app.goto(this.from) },
       ], { y: 50, w: 380, h: 26, gap: 6, size: 8 });
     },
@@ -621,6 +625,7 @@ export function createScreens(app) {
         'CONTROLE NO CELULAR': 'Inclinação: vire o celular como um volante.',
         'ACELERADOR': 'Automático: o carro acelera sozinho; você só freia.',
         'VOZ DO NAVEGADOR': 'O copiloto fala as notas ("Esquerda três", "Crista!").',
+        'LEGENDA DE CONTROLES': 'Mostra na corrida as teclas (ou botões do controle) de cada comando.',
       }[sel?.label];
       if (hint) text(ctx, hint, W / 2, H - 20, { size: 5, align: 'center', color: '#E8C8F0', font: FONT });
     },

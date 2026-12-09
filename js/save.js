@@ -10,6 +10,7 @@ const DEFAULTS = {
     autoAccel: true,          // acelerador automático no celular
     gearbox: 'auto',          // 'auto' | 'manual' (só no computador)
     difficulty: 'normal',     // 'facil' | 'normal'
+    controlsHint: true,       // legenda de teclas/botões na corrida (computador e controle)
   },
   progress: {
     unlocked: perMap((id) => !TRACKS[id].requires),
